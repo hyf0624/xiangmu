@@ -124,6 +124,20 @@ def main():
         return 2
     check(True, "前端产物存在")
 
+    # 数据库路径不能写死成某台机器的绝对路径，否则别人拉下来就跑不起来
+    yml_path = os.path.join(RES, "application.yml")
+    if not os.path.isfile(yml_path):
+        print("!! 缺 application.yml，从 application.example.yml 复制一份再填 key")
+        return 2
+    yml_text = open(yml_path, encoding="utf-8").read()
+    check("${DIANCAI_DB:" in yml_text, "数据库路径用 DIANCAI_DB 占位符（默认 ./data）")
+    hard = [l.strip() for l in yml_text.splitlines()
+            if "jdbc:sqlite:" in l and ":\\" in l and "DIANCAI_DB" not in l]
+    check(not hard, "没有写死的盘符路径" + ("：" + str(hard) if hard else ""))
+    app_java = open(os.path.join(BACKEND, "src", "main", "java", "com", "intertion", "diancai",
+                                 "DiancaiApplication.java"), encoding="utf-8").read()
+    check('getenv("DIANCAI_DB")' in app_java, "启动类读 DIANCAI_DB 环境变量来建目录")
+
     tmp = tempfile.mkdtemp(prefix="diancai-verify-")
     classes = os.path.join(tmp, "classes")
     os.makedirs(classes)
