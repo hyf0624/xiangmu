@@ -8,10 +8,13 @@ defineEmits(['change-day', 'copy', 'print', 'recognize', 'logout', 'users', 'pas
 </script>
 
 <template>
-  <div class="top">
-    <h1>香木菜馆</h1>
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">香</span>
+      <h1>香木菜馆</h1>
+    </div>
     <div class="toolbar">
-      <input type="date" :value="day" @change="$emit('change-day', $event.target.value)">
+      <input type="date" aria-label="点菜日期" :value="day" @change="$emit('change-day', $event.target.value)">
       <template v-if="user && user.role === 'admin'">
         <button v-if="canRecognize" class="primary-ghost" @click="$emit('recognize')">
           识别菜单
@@ -20,12 +23,15 @@ defineEmits(['change-day', 'copy', 'print', 'recognize', 'logout', 'users', 'pas
         <button @click="$emit('print')">打印</button>
       </template>
 
-      <span v-if="user" class="who">
+      <div v-if="user" class="who">
+        <span class="user-avatar" aria-hidden="true">{{ user.username.slice(0, 1) }}</span>
         <b>{{ user.username }}</b>
-        <button v-if="user.role === 'admin'" class="link-btn" @click="$emit('users')">用户</button>
-        <button class="link-btn" @click="$emit('password')">改密码</button>
-        <button class="link-btn" @click="$emit('logout')">退出</button>
-      </span>
+        <div class="account-actions">
+          <button v-if="user.role === 'admin'" class="link-btn" @click="$emit('users')">用户</button>
+          <button class="link-btn" @click="$emit('password')">改密码</button>
+          <button class="link-btn" @click="$emit('logout')">退出</button>
+        </div>
+      </div>
     </div>
-  </div>
+  </header>
 </template>

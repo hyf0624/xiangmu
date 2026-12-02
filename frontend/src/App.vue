@@ -16,6 +16,10 @@ const checking = ref(true)
 
 const day = ref(todayStr())
 const board = reactive({ meat: [], veg: [], people: [] })
+const boardDate = computed(() => new Intl.DateTimeFormat('zh-CN', {
+  month: 'long', day: 'numeric', weekday: 'long'
+}).format(new Date(day.value + 'T00:00:00')))
+const confirmedCount = computed(() => board.people.filter((p) => p.confirmed).length)
 const lastRowId = ref(null)
 const toastRef = ref(null)
 const canRecognize = ref(false)
@@ -289,6 +293,10 @@ async function changeDay(v) {
   ensureSeat()
 }
 
+function printOrders() {
+  window.print()
+}
+
 function buildText() {
   const d = new Date(day.value + 'T00:00:00')
   const wk = '日一二三四五六'[d.getDay()]
@@ -381,34 +389,51 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="wrap" :class="{ 'behind-login': !me }">
+  <main v-if="me" class="wrap">
     <TopBar :day="day" :can-recognize="canRecognize" :user="me"
-            @change-day="changeDay" @copy="doCopy" @print="() => window.print()"
+            @change-day="changeDay" @copy="doCopy" @print="printOrders"
             @recognize="showUpload = true" @logout="logout"
             @users="showUsers = true" @password="showPassword = true" />
 
-    <MenuPanel :meat="board.meat" :veg="board.veg" :picked="pickedNames"
-               :can-edit="!!me && me.role === 'admin'"
-               @add="addDishes" @remove="removeDish" @pick="pickDish" />
-
-    <div class="people-head">
-      <h2>今天谁吃</h2>
-      <div class="acts">
-        <button @click="addPerson">添加人员</button>
+    <header class="board-banner">
+      <div class="banner-copy">
+        <time :datetime="day">{{ boardDate }}</time>
+        <h2>点菜台</h2>
       </div>
-    </div>
+    </header>
 
-    <PeopleTable v-if="board.people.length" :people="board.people"
-                 @field="onField" @confirm="toggleConfirm" @remove="removePerson"
-                 @blur-content="sortMine" @focus-row="lastRowId = $event" />
-    <div v-else class="empty">还没有人。点右上角「添加人员」，或者重新登录一下。</div>
-  </div>
+    <div class="board-layout">
+      <MenuPanel :meat="board.meat" :veg="board.veg" :picked="pickedNames"
+                 :can-edit="me.role === 'admin'"
+                 @add="addDishes" @remove="removeDish" @pick="pickDish" />
+
+      <section class="order-panel" aria-labelledby="orders-title">
+        <header class="people-head">
+          <h2 id="orders-title">点单明细</h2>
+          <button class="primary add-person" @click="addPerson">
+            <span aria-hidden="true">＋</span> 添加人员
+          </button>
+        </header>
+
+        <div v-if="board.people.length" class="order-progress">
+          <progress :value="confirmedCount" :max="board.people.length" aria-label="点单确认进度" />
+          <span>已确认 <strong>{{ confirmedCount }}</strong> / {{ board.people.length }} 份</span>
+        </div>
+
+        <PeopleTable v-if="board.people.length" :people="board.people"
+                     @field="onField" @confirm="toggleConfirm" @remove="removePerson"
+                     @blur-content="sortMine" @focus-row="lastRowId = $event" />
+        <div v-else class="empty">还没有点单，点击「添加人员」开始。</div>
+      </section>
+    </div>
+  </main>
 
   <UploadDialog v-if="me && showUpload" @close="showUpload = false" @add="onRecognized" />
   <UserPanel v-if="me && showUsers" @close="showUsers = false" @toast="toast" />
   <ChangePassword v-if="me && showPassword" @close="showPassword = false" @toast="toast" @done="logout" />
 
-  <Login v-if="!checking && !me" @success="onLogin" />
+  <div v-if="checking && !me" class="boot" role="status">正在加载…</div>
+  <Login v-else-if="!me" @success="onLogin" />
 
   <Toast ref="toastRef" />
 </template>
