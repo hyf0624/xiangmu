@@ -178,12 +178,8 @@ function pickDish(name) {
     return
   }
   const parts = splitPicked(target.content)
-  const at = parts.indexOf(name)
-  if (at >= 0) {
-    parts.splice(at, 1)          // 再点一次就取消
-    target.content = parts.join('、')
-    queue(target, 'o')
-    toast('取消了「' + name + '」')
+  if (parts.indexOf(name) >= 0) {
+    toast('这一份已经点过「' + name + '」了，在右边点它后面的 × 可以去掉', true)
     return
   }
 
@@ -200,6 +196,34 @@ function pickDish(name) {
 }
 
 /* ---------- 人员 ---------- */
+
+/** 右边某个标签上的 × ：从这一行去掉这道菜 */
+function removeDishFromRow(id, name) {
+  const p = board.people.find((x) => x.id === id)
+  if (!p || !p.mine || p.confirmed) return
+  const parts = splitPicked(p.content).filter((n) => n !== name)
+  p.content = parts.join('、')
+  queue(p, 'o')
+}
+
+/** 右边那个「+ 加一道」输入框：可以打一个菜名，也可以粘贴一串 */
+function addDishToRow(id, text) {
+  const p = board.people.find((x) => x.id === id)
+  if (!p || !p.mine || p.confirmed) return
+  const parts = splitPicked(p.content)
+  const rank = menuRank()
+  splitPicked(text).forEach((name) => {
+    if (parts.indexOf(name) >= 0) return
+    const me = rank(name)
+    let pos = parts.length
+    for (let i = 0; i < parts.length; i++) {
+      if (rank(parts[i]) > me) { pos = i; break }
+    }
+    parts.splice(pos, 0, name)
+  })
+  p.content = parts.join('、')
+  queue(p, 'o')
+}
 
 function onField(id, field, value) {
   const p = board.people.find((x) => x.id === id)
@@ -427,6 +451,7 @@ onUnmounted(() => {
 
         <PeopleTable v-if="board.people.length" :people="board.people"
                      @field="onField" @confirm="toggleConfirm" @remove="removePerson"
+                     @remove-dish="removeDishFromRow" @add-dish="addDishToRow"
                      @blur-content="sortMine" @focus-row="lastRowId = $event" />
         <div v-else class="empty">还没有点单，点击「添加人员」开始。</div>
       </section>
