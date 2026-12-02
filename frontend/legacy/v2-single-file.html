@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每天点菜</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --surface:#ffffff;
+    --ink:#23201c;
+    --ink-soft:#5b544b;
+    --muted:#8d857a;
+    --line:#e9e6df;
+    --line-strong:#d4d0c7;
+    --meat:#a8503b;
+    --meat-soft:#fbede7;
+    --veg:#4a7350;
+    --veg-soft:#edf4ee;
+    --radius:14px;
+    --shadow:0 1px 3px rgba(35,32,28,.05), 0 10px 28px -20px rgba(35,32,28,.28);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font:15px/1.65 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:40px 20px 96px}
+
+  /* 顶部：店名在左，日期和按钮在右 */
+  .top{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;margin-bottom:22px;
+  }
+  h1{
+    font-family:Georgia,"Songti SC","STSong",serif;
+    font-size:25px;font-weight:600;line-height:1.2;
+    margin:0;letter-spacing:.06em;color:#1c1915;
+  }
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+  input[type=date]{
+    font:inherit;font-size:14px;padding:8px 12px;min-height:38px;
+    border:1px solid var(--line);border-radius:10px;
+    background:var(--surface);color:var(--ink-soft);
+    transition:border-color .15s,color .15s;
+  }
+  input[type=date]:focus{outline:none;border-color:var(--line-strong);color:var(--ink)}
+
+  button{
+    font:inherit;font-size:14px;color:var(--ink-soft);
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:10px;padding:8px 14px;min-height:38px;cursor:pointer;
+    box-shadow:0 1px 1px rgba(35,32,28,.03);
+    transition:background .16s,border-color .16s,color .16s,transform .1s;
+  }
+  button:hover{background:#f8f3e9;border-color:var(--line-strong);color:var(--ink)}
+  button:active{transform:translateY(1px)}
+  button:focus-visible{outline:2px solid var(--meat);outline-offset:2px}
+
+  /* 菜单卡片 */
+  .card{
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px 20px 14px;
+    margin-bottom:24px;box-shadow:var(--shadow);
+  }
+  .card h2{
+    font-size:11.5px;font-weight:600;letter-spacing:.16em;
+    color:var(--muted);margin:0 0 14px;
+  }
+  .dgroup{display:flex;gap:16px;align-items:flex-start;padding:10px 0}
+  .dgroup + .dgroup{border-top:1px dashed var(--line)}
+  .lbl{flex:0 0 44px;font-size:13.5px;padding-top:7px;letter-spacing:.04em}
+  .lbl.meat{color:var(--meat)}
+  .lbl.veg{color:var(--veg)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1}
+
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;
+    padding:6px 7px 6px 13px;border-radius:999px;font-size:14px;
+    border:1px solid transparent;
+    box-shadow:0 1px 1px rgba(35,32,28,.03);
+    transition:transform .15s,box-shadow .15s;
+  }
+  .chip{cursor:pointer}
+  .chip:hover{transform:translateY(-1px);box-shadow:0 4px 10px -6px rgba(35,32,28,.4)}
+  .chip:active{transform:translateY(0) scale(.98)}
+  .chip .cnt{
+    font-size:11px;line-height:1;font-variant-numeric:tabular-nums;
+    background:rgba(0,0,0,.07);color:inherit;
+    padding:2px 6px;border-radius:999px;opacity:.8;
+  }
+  .chip.meat{background:var(--meat-soft);color:#8a3f2d;border-color:#f3dbd1}
+  .chip.veg{background:var(--veg-soft);color:#3a5f42;border-color:#d9e7db}
+  .chip .x{
+    border:0;background:transparent;padding:0;
+    width:18px;height:18px;min-height:0;border-radius:50%;
+    cursor:pointer;color:inherit;opacity:.4;
+    font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;
+    transition:opacity .15s,background .15s;
+  }
+  .chip .x:hover{opacity:1;background:#00000012}
+  .chip .x:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+
+  .addin{
+    border:1px dashed var(--line-strong);background:transparent;border-radius:999px;
+    padding:6px 13px;font:inherit;font-size:14px;color:var(--ink);
+    width:112px;outline:none;transition:border-color .15s,background .15s,width .2s;
+  }
+  .addin:focus{border-style:solid;border-color:#c8bba6;background:#fff;width:150px}
+  .addin::placeholder{color:#b9b0a2}
+  .nonelbl{font-size:13px;color:var(--muted)}
+
+  /* 人员区 */
+  .people-head{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:14px;margin:0 0 12px;flex-wrap:wrap;
+  }
+  .people-head h2{
+    font-size:17px;font-weight:600;margin:0;
+    letter-spacing:.02em;color:#1c1915;
+  }
+  .acts{display:flex;gap:8px;align-items:center}
+
+  .rows-wrap{
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;
+  }
+  table.grid{width:100%;border-collapse:collapse;font-size:14.5px}
+  table.grid thead th{
+    text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.1em;
+    color:var(--muted);background:#fbfaf8;border-bottom:1px solid var(--line);
+    padding:11px 14px;white-space:nowrap;
+  }
+  table.grid tbody td{
+    border-bottom:1px solid var(--line);padding:6px 14px;vertical-align:middle;
+  }
+  table.grid tbody tr:last-child td{border-bottom:0}
+  table.grid tbody tr:hover{background:#fbfaf8}
+
+  .c-no{width:54px}
+  .c-name{width:132px}
+  .c-price{width:118px}
+  .c-ops{width:96px}
+
+  td.num{
+    font-size:17px;color:#9b9387;
+    font-variant-numeric:tabular-nums;
+  }
+  .prow input{
+    border:1px solid transparent;background:transparent;border-radius:8px;
+    padding:7px 9px;font:inherit;font-size:14.5px;color:var(--ink);
+    width:100%;outline:none;min-height:38px;
+    transition:background .15s,border-color .15s,box-shadow .15s;
+  }
+  .prow input:hover{border-color:var(--line)}
+  .prow input:focus{border-color:var(--line-strong);background:#fff;box-shadow:0 0 0 3px rgba(168,80,59,.07)}
+  .prow input[readonly]{cursor:default}
+  .prow input[readonly]:focus{box-shadow:none;border-color:transparent;background:transparent}
+  .pname{font-weight:600;letter-spacing:.02em}
+  .porder::placeholder,.pprice::placeholder{color:#b9b0a2}
+
+  .pprice{font-variant-numeric:tabular-nums}
+  .pprice::-webkit-outer-spin-button,
+  .pprice::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .pprice[type=number]{-moz-appearance:textfield;appearance:textfield}
+
+  td.ops{white-space:nowrap}
+  .prow .ck{
+    border:1px solid var(--line-strong);background:transparent;border-radius:9px;
+    width:30px;height:30px;min-height:0;padding:0;cursor:pointer;
+    color:#c6bcae;line-height:1;vertical-align:middle;margin-right:4px;
+    display:inline-flex;align-items:center;justify-content:center;
+    transition:background .15s,border-color .15s,color .15s;
+  }
+  .prow .ck:hover{border-color:#8fb096;color:var(--veg);background:var(--veg-soft)}
+  .prow .ck:focus-visible{outline:2px solid var(--veg);outline-offset:1px}
+  .prow .ck svg{width:15px;height:15px;display:block}
+
+  .prow.confirmed, .prow.confirmed:hover{background:#f6faf5}
+  .prow.confirmed td:first-child{box-shadow:inset 3px 0 0 var(--veg)}
+  .prow.confirmed .ck{background:var(--veg);border-color:var(--veg);color:#fff}
+  .prow.confirmed .ck:hover{background:#3f6444;border-color:#3f6444}
+  .prow.confirmed input{color:#6f6a60}
+
+  .prow .del{
+    border:0;background:transparent;color:#c6bcae;padding:0;
+    width:28px;height:28px;min-height:0;border-radius:8px;cursor:pointer;
+    font-size:16px;line-height:1;vertical-align:middle;margin-left:2px;
+    display:inline-flex;align-items:center;justify-content:center;
+    transition:background .15s,color .15s;
+  }
+  .prow .del:hover{background:#f7e6df;color:var(--meat)}
+  .prow .del:focus-visible{outline:2px solid var(--meat)}
+
+  .empty{
+    background:var(--surface);border:1px dashed var(--line-strong);
+    border-radius:var(--radius);color:var(--muted);
+    font-size:13.5px;padding:36px 20px;text-align:center;
+  }
+
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translateX(-50%);
+    background:#2b2721;color:#fff;font-size:13.5px;
+    padding:10px 18px;border-radius:999px;
+    box-shadow:0 12px 30px -12px rgba(0,0,0,.55);
+    max-width:80vw;text-align:center;z-index:9;
+    animation:toastIn .18s ease-out;
+  }
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+  .toast.err{background:#8e3a2a}
+
+  @media (max-width:640px){
+    .wrap{padding:26px 12px 76px}
+    .top{margin-bottom:18px}
+    h1{font-size:26px}
+    .card{padding:15px 14px 10px}
+    .rows-wrap{overflow-x:auto}
+    table.grid{min-width:540px}
+    table.grid thead th{padding:9px 10px}
+    table.grid tbody td{padding:5px 10px}
+    .c-no{width:40px}
+    .c-name{width:104px}
+    .c-price{width:88px}
+    .c-ops{width:82px}
+    td.num{font-size:15px}
+    .dgroup{flex-direction:column;gap:8px}
+    .lbl{padding-top:0}
+    .addin:focus{width:130px}
+  }
+  @media print{
+    body{background:#fff}
+    .toolbar,.chip .x,.addin,.prow .del,.acts,.toast{display:none !important}
+    .wrap{padding:0;max-width:none}
+    .card,.rows{border-color:#bbb;box-shadow:none}
+    .prow input{border:0;padding-left:0}
+    .prow.confirmed{box-shadow:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <h1>香木菜馆</h1>
+    <div class="toolbar">
+      <input type="date" id="date">
+      <button id="btnCopy">复制清单</button>
+      <button id="btnPrint">打印</button>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>菜单</h2>
+    <div class="dgroup">
+      <div class="lbl meat">荤菜</div>
+      <div class="chips" id="meatChips"></div>
+    </div>
+    <div class="dgroup">
+      <div class="lbl veg">素菜</div>
+      <div class="chips" id="vegChips"></div>
+    </div>
+  </section>
+
+  <div class="people-head">
+    <h2>今天谁吃</h2>
+    <div class="acts">
+      <button id="btnAdd">添加人员</button>
+    </div>
+  </div>
+
+  <div class="rows-wrap" id="rowsWrap" hidden>
+    <table class="grid">
+      <thead>
+        <tr>
+          <th class="c-no">#</th>
+          <th>菜品</th>
+          <th class="c-name">姓名</th>
+          <th class="c-price">价格</th>
+          <th class="c-ops">操作</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="empty" id="empty" hidden>还没有人。点右上角「添加人员」。</div>
+
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+  'use strict';
+
+  // 确认态和对勾用图标，不用文字
+  var ICON_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_EDIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  var day = todayStr();
+  var board = { meat: [], veg: [], people: [] };
+  var pending = {};         // 还没落盘的改动（按行记，避免重复输入把计数搞乱）
+  var timers = {};
+  var toastTimer = null;
+
+  /* ---------- 网络 ---------- */
+
+  function api(method, path, body){
+    var opt = { method: method, headers: {} };
+    if(body !== undefined){
+      opt.headers['Content-Type'] = 'application/json';
+      opt.body = JSON.stringify(body);
+    }
+    return fetch(path, opt).then(function(r){
+      return r.text().then(function(txt){
+        var data = null;
+        try{ data = txt ? JSON.parse(txt) : null; }catch(e){}
+        if(!r.ok){
+          var msg = (data && data.error) ? data.error : ('HTTP ' + r.status);
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
+  function toast(msg, isErr){
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast' + (isErr ? ' err' : '');
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.hidden = true; }, isErr ? 5000 : 1800);
+  }
+
+  function fail(e){ toast(e.message || '出错了', true); }
+
+  /* ---------- 读写 ---------- */
+
+  function load(){
+    return api('GET', '/api/board?day=' + encodeURIComponent(day)).then(function(b){
+      board = {
+        meat: b.meat || [],
+        veg: b.veg || [],
+        people: b.people || []
+      };
+      render();
+    }).catch(function(e){
+      fail(new Error('连不上服务：' + (e.message || '')));
+    });
+  }
+
+  function queue(order, kind){
+    var key = kind + order.id;
+    pending[key] = true;
+    clearTimeout(timers[key]);
+    timers[key] = setTimeout(function(){
+      var req = kind === 'o'
+        ? api('PUT', '/api/order', {
+            day: day,
+            personId: order.id,
+            content: order.content || '',
+            confirmed: !!order.confirmed,
+            price: Number(order.price) || 0
+          })
+        : api('PUT', '/api/person/' + encodeURIComponent(order.id), { name: order.name || '' });
+
+      req.then(function(){
+        delete pending[key];
+      }).catch(function(e){
+        delete pending[key];
+        fail(new Error('保存失败：' + (e.message || '')));
+      });
+    }, 600);
+  }
+
+  function hasPending(){
+    for(var k in pending){ if(pending[k]) return true; }
+    return false;
+  }
+
+  /* ---------- 渲染 ---------- */
+
+  function render(){
+    renderChips('meat');
+    renderChips('veg');
+    renderRows();
+  }
+
+  // 统计每道菜被几个人点了（按当前日期）
+  function dishCounts(){
+    var m = {};
+    board.people.forEach(function(p){
+      (p.content || '').split(/[、,，;；\/\s]+/).forEach(function(s){
+        s = s.trim();
+        if(s){ m[s] = (m[s] || 0) + 1; }
+      });
+    });
+    return m;
+  }
+
+  function renderChips(type){
+    var box = document.getElementById(type === 'meat' ? 'meatChips' : 'vegChips');
+    var counts = dishCounts();
+
+    // 被点得多的排前面，同数量的保持原来的顺序（Array.sort 是稳定的）
+    var list = board[type].slice().sort(function(a, b){
+      return (counts[b.name] || 0) - (counts[a.name] || 0);
+    });
+
+    var html = '';
+    if(!list.length){
+      html += '<span class="nonelbl">还没加菜，可以粘贴一串菜名，也可以打字回车</span>';
+    }
+    html += list.map(function(d){
+      var n = counts[d.name] || 0;
+      return '<span class="chip ' + type + '" data-name="' + escAttr(d.name) + '" data-type="' + type + '" title="点一下加到正在填的那一行">' +
+               '<span class="txt">' + esc(d.name) + '</span>' +
+               (n ? '<span class="cnt">' + n + '</span>' : '') +
+               '<button class="x" data-type="' + type + '" data-id="' + escAttr(d.id) + '" ' +
+               'aria-label="删除 ' + escAttr(d.name) + '">×</button>' +
+             '</span>';
+    }).join('');
+
+    html += '<input class="addin" data-type="' + type + '" ' +
+            'placeholder="' + (list.length ? '添加…' : '填一个菜名，回车') + '">';
+    box.innerHTML = html;
+  }
+
+  function renderRows(){
+    var box = document.getElementById('rows');
+    var wrap = document.getElementById('rowsWrap');
+    var empty = document.getElementById('empty');
+    var list = board.people;
+
+    if(!list.length){
+      box.innerHTML = '';
+      wrap.hidden = true;
+      empty.hidden = false;
+      return;
+    }
+    wrap.hidden = false;
+    empty.hidden = true;
+
+    var html = '';
+    list.forEach(function(p, i){
+      var done = !!p.confirmed;
+      var ro = done ? ' readonly' : '';
+      var price = (p.price && Number(p.price) > 0) ? p.price : '';
+      html += '<tr class="prow' + (done ? ' confirmed' : '') + '" data-id="' + escAttr(p.id) + '">' +
+              '<td class="num">' + (i+1) + '</td>' +
+              '<td><input class="porder" value="' + escAttr(p.content || '') + '" placeholder="红烧鲫鱼、土豆丝" autocomplete="off"' + ro + '></td>' +
+              '<td><input class="pname" value="' + escAttr(p.name || '') + '" placeholder="姓名" autocomplete="off"' + ro + '></td>' +
+              '<td><input class="pprice" type="number" step="0.01" min="0" inputmode="decimal" value="' + escAttr(String(price)) + '" placeholder="0"' + ro + '></td>' +
+              '<td class="ops">' +
+                '<button class="ck" aria-pressed="' + (done ? 'true' : 'false') + '" ' +
+                'aria-label="' + (done ? '取消确认，重新编辑' : '确认这一条') + '">' +
+                (done ? ICON_EDIT : ICON_CHECK) + '</button>' +
+                '<button class="del" aria-label="删除这一行">×</button>' +
+              '</td>' +
+              '</tr>';
+    });
+    box.innerHTML = html;
+  }
+
+
+
+  document.addEventListener('click', function(e){
+    var x = e.target.closest('.chip .x');
+    if(!x) return;
+    var type = x.getAttribute('data-type');
+    var id = x.getAttribute('data-id');
+    var item = board[type].filter(function(d){ return String(d.id) === id; })[0];
+    if(!item) return;
+    if(!confirm('把「' + item.name + '」从菜单里删掉？')) return;
+
+    api('DELETE', '/api/menu/' + encodeURIComponent(id)).then(function(){
+      board[type] = board[type].filter(function(d){ return String(d.id) !== id; });
+      renderChips(type);
+    }).catch(fail);
+  });
+
+  // 把一串文字拆成菜名：顿号、逗号、分号、斜杠、换行、空格都算分隔
+  function splitDishes(text){
+    var seen = {};
+    return String(text || '').split(/[、,，;；\/\s]+/)
+      .map(function(s){ return s.trim(); })
+      .filter(function(s){
+        if(!s || s.length > 60 || seen[s]) return false;
+        seen[s] = 1;
+        return true;
+      });
+  }
+
+  // 批量加菜，一个个发，避免同时并发写库
+  function addDishes(type, names){
+    if(!names.length) return;
+    var added = 0;
+    var chain = Promise.resolve();
+    names.forEach(function(n){
+      chain = chain.then(function(){
+        return api('POST', '/api/menu', { type: type, name: n }).then(function(r){
+          if(!board[type].some(function(d){ return String(d.id) === String(r.id); })){
+            board[type].push({ id: r.id, name: r.name });
+            added++;
+          }
+        }).catch(function(){});
+      });
+    });
+    chain.then(function(){
+      renderChips(type);
+      if(added > 1) toast('加了 ' + added + ' 道菜');
+      var again = document.querySelector('.addin[data-type="' + type + '"]');
+      if(again) again.focus();
+    });
+  }
+
+  // 粘贴：一串菜名自动拆开
+  document.addEventListener('paste', function(e){
+    var inp = e.target;
+    if(!inp.classList || !inp.classList.contains('addin')) return;
+    var text = (e.clipboardData || window.clipboardData).getData('text');
+    if(!text) return;
+    var parts = splitDishes(text);
+    if(parts.length < 2) return;   // 只有一个菜名就走默认，塞进输入框让用户回车
+    e.preventDefault();
+    inp.value = '';
+    addDishes(inp.getAttribute('data-type'), parts);
+  });
+
+  document.addEventListener('keydown', function(e){
+    var inp = e.target;
+    if(!inp.classList || !inp.classList.contains('addin')) return;
+    if(e.key !== 'Enter') return;
+    e.preventDefault();
+
+    var type = inp.getAttribute('data-type');
+    var parts = splitDishes(inp.value);
+    inp.value = '';
+    if(!parts.length) return;
+    addDishes(type, parts);      // 手打一串用顿号隔开也一次加完
+  });
+
+  /* ---------- 交互：点菜单里的菜名，直接加到正在填的那一行 ---------- */
+
+  var lastRowId = null;
+
+  document.getElementById('rows').addEventListener('focusin', function(e){
+    var row = e.target.closest('.prow');
+    if(row && e.target.classList && e.target.classList.contains('porder')){
+      lastRowId = row.getAttribute('data-id');
+    }
+  });
+
+  document.addEventListener('click', function(e){
+    var chip = e.target.closest('.chip');
+    if(!chip || e.target.closest('.x')) return;      // 点 × 是删菜，不算选
+    var name = chip.getAttribute('data-name');
+    if(!name) return;
+
+    if(!lastRowId){
+      toast('先点一下某个人的「菜品」框，再点菜名', true);
+      return;
+    }
+    var p = board.people.filter(function(x){ return x.id === lastRowId; })[0];
+    if(!p){ toast('先点一下某个人的「菜品」框', true); return; }
+    if(p.confirmed){ toast('这一行已经确认了，点铅笔可以改', true); return; }
+
+    var cur = (p.content || '').trim();
+    var parts = cur
+      ? cur.split(/[、,，;；\/\s]+/).map(function(s){ return s.trim(); }).filter(Boolean)
+      : [];
+    if(parts.indexOf(name) >= 0){ toast('已经点过这道了'); return; }
+
+    parts.push(name);
+    p.content = parts.join('、');
+    var inp = document.querySelector('.prow[data-id="' + p.id + '"] .porder');
+    if(inp) inp.value = p.content;
+    queue(p, 'o');
+    refreshChips();
+  });
+
+  function refreshChips(){
+    renderChips('meat');
+    renderChips('veg');
+  }
+
+  /* ---------- 交互：人员 ---------- */
+
+  document.getElementById('rows').addEventListener('input', function(e){
+    var inp = e.target;
+    var row = inp.closest('.prow');
+    if(!row) return;
+    var id = row.getAttribute('data-id');
+    var p = board.people.filter(function(x){ return x.id === id; })[0];
+    if(!p) return;
+
+    if(inp.classList.contains('porder')){
+      p.content = inp.value;
+      queue(p, 'o');
+    }else if(inp.classList.contains('pname')){
+      p.name = inp.value;
+      queue(p, 'p');
+    }else if(inp.classList.contains('pprice')){
+      var v = parseFloat(inp.value);
+      p.price = (isNaN(v) || v < 0) ? 0 : v;
+      queue(p, 'o');
+    }
+  });
+
+  document.getElementById('rows').addEventListener('click', function(e){
+    var ck = e.target.closest('.ck');
+    if(ck){
+      var row = ck.closest('.prow');
+      var id = row.getAttribute('data-id');
+      var p = board.people.filter(function(x){ return x.id === id; })[0];
+      if(!p) return;
+      p.confirmed = !p.confirmed;
+      renderRows();                       // 先按本地状态刷一遍，点了立刻有反应
+      api('PUT', '/api/order', {
+        day: day,
+        personId: p.id,
+        content: p.content || '',
+        confirmed: !!p.confirmed,
+        price: Number(p.price) || 0
+      }).catch(function(e){
+        p.confirmed = !p.confirmed;       // 失败就退回去
+        renderRows();
+        fail(e);
+      });
+      return;
+    }
+
+    var del = e.target.closest('.del');
+    if(!del) return;
+    var row2 = del.closest('.prow');
+    var id2 = row2.getAttribute('data-id');
+    var p2 = board.people.filter(function(x){ return x.id === id2; })[0];
+    var name2 = (p2 && p2.name) ? '「' + p2.name + '」' : '这一行';
+    var extra = (p2 && p2.content) ? '，他已经填的内容也会删掉' : '';
+    if(!confirm('删掉' + name2 + extra + '？')) return;
+
+    api('DELETE', '/api/person/' + encodeURIComponent(id2)).then(function(){
+      board.people = board.people.filter(function(x){ return x.id !== id2; });
+      renderRows();
+      refreshChips();
+    }).catch(fail);
+  });
+
+  document.getElementById('btnAdd').addEventListener('click', function(){
+    api('POST', '/api/person', { name: '' }).then(function(r){
+      board.people.push({ id: r.id, name: '', content: '', confirmed: false });
+      renderRows();
+      var rows = document.querySelectorAll('.prow');
+      var last = rows[rows.length - 1];
+      var inp = last && last.querySelector('.pname');
+      if(inp) inp.focus();
+    }).catch(fail);
+  });
+
+  /* ---------- 日期 ---------- */
+
+  document.getElementById('date').addEventListener('change', function(e){
+    if(!e.target.value) return;
+    day = e.target.value;
+    load();
+  });
+
+  /* ---------- 复制 / 打印 ---------- */
+
+  document.getElementById('btnPrint').addEventListener('click', function(){ window.print(); });
+
+  document.getElementById('btnCopy').addEventListener('click', function(){
+    copy(buildText(), this);
+  });
+
+  // 按人员列表顺序，只留菜品内容，不带姓名；没填的留空序号
+  function buildText(){
+    var d = parseDate(day);
+    var wk = '日一二三四五六'[d.getDay()];
+    var L = [];
+
+    L.push((d.getMonth()+1) + '月' + d.getDate() + '日 周' + wk + ' 点菜');
+    var meat = board.meat.map(function(x){ return x.name; });
+    var veg  = board.veg.map(function(x){ return x.name; });
+    if(meat.length){ L.push('荤菜：' + meat.join('、')); }
+    if(veg.length){ L.push('素菜：' + veg.join('、')); }
+    L.push('');
+
+    board.people.forEach(function(p, i){
+      L.push((i+1) + '. ' + (p.content || '').trim());
+    });
+    return L.join('\n');
+  }
+
+  function copy(text, btn){
+    var done = function(){
+      var old = btn.textContent;
+      btn.textContent = '已复制';
+      setTimeout(function(){ btn.textContent = old; }, 1400);
+    };
+    if(navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(text, done); });
+    }else{
+      fallback(text, done);
+    }
+  }
+
+  function fallback(text, done){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){ alert(text); }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- 轮询：每 5 秒拉一次别人的填写 ---------- */
+
+  setInterval(function(){
+    if(hasPending()) return;
+    var ae = document.activeElement;
+    if(ae && ae.tagName === 'INPUT' && ae.closest && ae.closest('.prow')) return;
+    api('GET', '/api/board?day=' + encodeURIComponent(day)).then(function(b){
+      board = { meat: b.meat || [], veg: b.veg || [], people: b.people || [] };
+      render();
+    }).catch(function(){});
+  }, 5000);
+
+  /* ---------- 工具 ---------- */
+
+  function todayStr(){
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  }
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function parseDate(s){
+    var p = s.split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+    });
+  }
+  function escAttr(s){ return esc(s).replace(/'/g, '&#39;'); }
+
+  /* ---------- 启动 ---------- */
+
+  document.getElementById('date').value = day;
+  load();
+})();
+</script>
+</body>
+</html>

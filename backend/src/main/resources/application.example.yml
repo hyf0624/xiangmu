@@ -1,0 +1,54 @@
+# 复制这个文件为 application.yml 再改。
+# application.yml 里会有你的 API key，已经在 .gitignore 里排除了，不会上传。
+#
+server:
+  port: 8899
+
+spring:
+  datasource:
+    # SQLite 单文件库，写绝对路径：不管从 IDEA 还是命令行启动、工作目录在哪，
+    # 都只认这一个文件，不会莫名其妙在 backend/data 下再建一个
+    url: jdbc:sqlite:E:/project/香木菜馆/data/diancai.db?busy_timeout=5000
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+      encoding: UTF-8
+  jackson:
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
+
+# 菜单图片识别（可选功能）。三项都填了前端才会出现「识别菜单」按钮。
+# 都是 OpenAI 兼容接口，换家只改这三行。
+#
+# 智谱（按 2026-12 官方价格）：
+#   glm-5.3-flash   输入 0.8 / 输出 2.8（元每百万 tokens）能看图，一次识别约 0.002 元  ← 推荐
+#   glm-5.4         输入 8   / 输出 28   旗舰，贵十倍，没必要
+#   glm-ocr         0.2 / 0.2            只认字不分荤素
+#     url:   https://open.bigmodel.cn/api/paas/v4/chat/completions
+#     model: glm-5.3-flash
+#
+# 阿里通义千问：
+#     url:   https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+#     model: qwen-vl-plus
+ai:
+  vision:
+    url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions'
+    key: ''   # ← 填你的视觉模型 key，留空则不启用识别
+    model: 'glm-5.3-flash'
+
+logging:
+  level:
+    root: info
+
+# 新用户（和第一次启动时预置的那批人）的默认密码，登录后各自可以改
+app:
+  default-password: '123456'
+  token-days: 7

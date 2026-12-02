@@ -1,0 +1,187 @@
+package com.intertion.diancai;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletRequest;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api")
+public class BoardController {
+
+    private final BoardDao dao;
+    private final VisionService vision;
+
+    public BoardController(BoardDao dao, VisionService vision) {
+        this.dao = dao;
+        this.vision = vision;
+    }
+
+    /** 整天数据：菜单 + 人员 + 各自填的内容 */
+    @GetMapping("/board")
+    public Map<String, Object> board(@RequestParam("day") String day, HttpServletRequest req) {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("day", day);
+        out.put("meat", dao.menu("meat"));
+        out.put("veg", dao.menu("veg"));
+        out.put("people", dao.people(day, currentUserId(req)));
+        return out;
+    }
+
+    @PostMapping("/menu")
+    public Map<String, Object> addMenu(@RequestBody Map<String, String> body) {
+        String type = body.get("type");
+        if (!"meat".equals(type) && !"veg".equals(type)) {
+            throw new IllegalArgumentException("菜品类型只能是 meat 或 veg");
+        }
+        String name = cut(body.get("name"), 60);
+        if (name.isEmpty()) {
+            throw new IllegalArgumentException("菜名不能为空");
+        }
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("id", dao.addMenu(type, name));
+        out.put("name", name);
+        return out;
+    }
+
+    @DeleteMapping("/menu/{id}")
+    public Map<String, Object> deleteMenu(@PathVariable("id") long id) {
+        dao.deleteMenu(id);
+        return ok();
+    }
+
+    @PostMapping("/person")
+    public Map<String, Object> addSeat(@RequestParam("day") String day,
+                                       @RequestParam(value = "once", required = false, defaultValue = "1") String once,
+                                       HttpServletRequest req) {
+        String theDay = checkDay(day);
+        Map<String, Object> me = currentUser(req);
+        String name = cut(str(me.get("username")), 40);
+        String id = dao.addSeat(theDay, String.valueOf(me.get("id")), name, !"0".equals(once));
+
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("id", id);
+        out.put("name", name);
+        return out;
+    }
+
+    @DeleteMapping("/person/{id}")
+    public Map<String, Object> deleteSeat(@PathVariable("id") String id, HttpServletRequest req) {
+        Map<String, Object> seat = dao.findSeat(id);
+        if (seat == null) {
+            throw new IllegalArgumentException("这一行已经没了");
+        }
+        if (!String.valueOf(seat.get("user_id")).equals(currentUserId(req))) {
+            throw new IllegalStateException("只能删自己那一行");
+        }
+        dao.deleteSeat(id);
+        return ok();
+    }
+
+    @PutMapping("/order")
+    public Map<String, Object> saveOrder(@RequestBody Map<String, Object> body, HttpServletRequest req) {
+        String day = checkDay(str(body.get("day")));
+        String personId = str(body.get("personId"));
+        if (personId.isEmpty()) {
+            throw new IllegalArgumentException("缺少 personId");
+        }
+        // personId 是座位 id，要查出来看这一行属于谁
+        Map<String, Object> seat = dao.findSeat(personId);
+        if (seat == null) {
+            throw new IllegalArgumentException("这一行已经没了");
+        }
+        if (!currentUserId(req).equals(String.valueOf(seat.get("user_id")))) {
+            throw new IllegalStateException("只能改自己那一行");
+        }
+        String content = cut(str(body.get("content")), 600);
+        boolean confirmed = Boolean.TRUE.equals(body.get("confirmed"));
+        dao.saveOrder(day, personId, content, confirmed, toPrice(body.get("price")));
+        return ok();
+    }
+
+    /** 上传一张菜单照片，返回 {meat:[...], veg:[...]} */
+    @PostMapping("/recognize")
+    public Map<String, Object> recognize(@RequestParam("file") MultipartFile file) throws Exception {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("没有收到图片");
+        }
+        if (file.getSize() > 8L * 1024 * 1024) {
+            throw new IllegalArgumentException("图片太大了，控制在 8MB 以内");
+        }
+        String type = file.getContentType();
+        if (type != null && !type.startsWith("image/")) {
+            throw new IllegalArgumentException("只支持图片");
+        }
+        return vision.recognize(file.getBytes(), type);
+    }
+
+    /** 识别功能开没开，前端用来决定要不要显示按钮 */
+    @GetMapping("/recognize/status")
+    public Map<String, Object> recognizeStatus() {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("enabled", vision.configured());
+        return out;
+    }
+
+    /* ---------- 小工具 ---------- */
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> currentUser(HttpServletRequest req) {
+        return (Map<String, Object>) req.getAttribute("currentUser");
+    }
+
+    private static String currentUserId(HttpServletRequest req) {
+        Map<String, Object> me = currentUser(req);
+        return me == null ? null : String.valueOf(me.get("id"));
+    }
+
+    private static String checkDay(String day) {
+        if (day == null || !day.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            throw new IllegalArgumentException("日期格式应为 yyyy-MM-dd");
+        }
+        return day;
+    }
+
+    /** 价格：接受数字或数字字符串，负数归零，乱七八糟的当 0 */
+    private static double toPrice(Object o) {
+        if (o == null) {
+            return 0d;
+        }
+        if (o instanceof Number) {
+            double v = ((Number) o).doubleValue();
+            return v > 0 ? v : 0d;
+        }
+        try {
+            double v = Double.parseDouble(String.valueOf(o).trim());
+            return v > 0 ? v : 0d;
+        } catch (NumberFormatException e) {
+            return 0d;
+        }
+    }
+
+    private static String str(Object o) {
+        return o == null ? "" : String.valueOf(o).trim();
+    }
+
+    private static String cut(String s, int max) {
+        String v = s == null ? "" : s.trim();
+        return v.length() > max ? v.substring(0, max) : v;
+    }
+
+    private static Map<String, Object> ok() {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("ok", true);
+        return m;
+    }
+}

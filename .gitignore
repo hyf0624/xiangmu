@@ -1,0 +1,36 @@
+# ---------- 依赖 / 构建产物 ----------
+frontend/node_modules/
+frontend/dist/
+backend/target/
+*.class
+
+# ---------- IDE ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# ---------- 数据库（里面有点菜数据、账号密码哈希）----------
+data/
+*.db
+*.db-shm
+*.db-wal
+*.mv.db
+*.trace.db
+
+# ---------- 本地配置（有 API key，别传）----------
+backend/src/main/resources/application.yml
+!backend/src/main/resources/application.example.yml
+
+# ---------- 日志 / 临时 ----------
+*.log
+logs/
+tmp/
+.env
+.env.*
+
+# ---------- 系统 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
