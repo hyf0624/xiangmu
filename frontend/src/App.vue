@@ -103,11 +103,6 @@ const activeTarget = computed(() => {
   return board.people.find((x) => x.mine && !x.confirmed) || null
 })
 
-/** 这一份已经点了哪些菜，用来给菜单标签打勾 */
-const pickedNames = computed(() =>
-  activeTarget.value ? splitPicked(activeTarget.value.content) : []
-)
-
 async function addDishes(type, names) {
   let added = 0
   for (const name of names) {
@@ -444,8 +439,8 @@ onUnmounted(() => {
     </header>
 
     <div class="board-layout">
-      <MenuPanel :meat="board.meat" :veg="board.veg" :picked="pickedNames"
-                 :can-edit="me.role === 'admin'"
+      <MenuPanel :meat="board.meat" :veg="board.veg"
+                 :can-edit="!!me && me.role === 'admin'"
                  @add="addDishes" @remove="removeDish" @pick="pickDish" />
 
       <section class="order-panel" aria-labelledby="orders-title">

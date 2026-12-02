@@ -5,7 +5,6 @@ import { splitDishes } from '../utils'
 const props = defineProps({
   meat: { type: Array, default: () => [] },
   veg: { type: Array, default: () => [] },
-  picked: { type: Array, default: () => [] },   // 当前这一份已经点了的菜
   canEdit: { type: Boolean, default: false }    // 只有管理员能增删菜单
 })
 const emit = defineEmits(['add', 'remove', 'pick'])
@@ -33,7 +32,6 @@ function onPaste(e, type) {
 }
 
 const placeholder = (type) => (groupCount(type) ? '添加…' : '填一个菜名，回车')
-const isPicked = (name) => props.picked.indexOf(name) >= 0
 </script>
 
 <template>
@@ -53,10 +51,8 @@ const isPicked = (name) => props.picked.indexOf(name) >= 0
         <span v-if="!g.list.length" class="nonelbl">
           {{ canEdit ? '输入或粘贴菜名添加' : '暂无菜品' }}
         </span>
-        <span v-for="d in g.list" :key="d.id"
-              class="chip" :class="[g.type, { picked: isPicked(d.name) }]">
-          <button type="button" class="pick" :aria-pressed="isPicked(d.name)"
-                  @click="$emit('pick', d.name, g.type)">
+        <span v-for="d in g.list" :key="d.id" class="chip" :class="g.type">
+          <button type="button" class="pick" @click="$emit('pick', d.name, g.type)">
             {{ d.name }}
           </button>
           <button v-if="canEdit" class="x" :aria-label="'删除 ' + d.name"

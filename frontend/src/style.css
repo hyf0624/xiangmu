@@ -200,8 +200,8 @@ button.primary-ghost:hover { background: #dce9d9; }
 
 .chip.meat { background: var(--meat-soft); color: var(--meat); border-color: #efdbcb; }
 .chip.veg { background: var(--veg-soft); color: var(--veg); border-color: #dbe8d9; }
-.chip:hover, .chip.picked { border-color: currentColor; }
-.chip.picked .pick { font-weight: 700; }
+.chip:hover { border-color: currentColor; }
+
 .chip .pick, .chip .x { min-height: 34px; border: 0; background: transparent; color: inherit; }
 .chip .pick { padding: 5px 10px; line-height: 1.3; overflow-wrap: anywhere; font-size: 13px; text-align: left; }
 .chip:has(.x) .pick { padding-right: 4px; }
@@ -593,6 +593,3 @@ td.order-cell { padding: 8px 14px; }
   background: #f6faf5;
   box-shadow: 0 0 0 2px rgba(74, 115, 80, .09);
 }
-
-/* 菜单上已点过的菜：淡底提示，不再显示对勾 */
-.chip.picked { font-weight: 600; box-shadow: inset 0 0 0 1.5px currentColor; }
