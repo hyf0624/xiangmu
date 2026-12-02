@@ -1,6 +1,12 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
+// 后端地址。默认连本机 8899；
+// 别人只改前端样式时，用 API_TARGET 指到跑后端那台机器的 IP：
+//   Windows:  set API_TARGET=http://192.168.1.23:8899 && npm run dev
+//   Git Bash: API_TARGET=http://192.168.1.23:8899 npm run dev
+const apiTarget = process.env.API_TARGET || 'http://localhost:8899'
+
 export default defineConfig({
   plugins: [vue()],
   server: {
@@ -9,8 +15,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      // 代理到同一台机器上的后端
-      '/api': 'http://localhost:8899'
+      '/api': apiTarget
     }
   },
   build: {
