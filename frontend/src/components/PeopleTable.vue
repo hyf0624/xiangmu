@@ -55,11 +55,11 @@ function onRemove(p, name) {
                         :aria-label="'去掉 ' + n" @click.stop="onRemove(p, n)">×</button>
               </span>
 
-              <input v-if="p.mine && !p.confirmed"
+              <input v-if="p.mine && !p.confirmed && dishes(p).length < maxDishes"
                      v-model="draft[p.id]"
                      class="tag-input"
                      :class="{ active: activeId === p.id }"
-                     :placeholder="dishes(p).length >= maxDishes ? '最多 ' + maxDishes + ' 道' : '+ 加一道'"
+                     placeholder="+ 加一道"
                      @focus="$emit('focus-row', p.id)"
                      @keydown.enter.prevent="addOne(p)">
             </div>
