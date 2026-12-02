@@ -29,29 +29,36 @@ async function submit() {
 </script>
 
 <template>
-  <!-- 登录前挡住整页，没有关闭按钮 -->
-  <div class="modal-mask login-mask">
-    <form class="modal login-modal" @submit.prevent="submit">
-      <h1>香木菜馆</h1>
-      <p class="login-sub">点菜之前先登录</p>
+  <main class="login-page">
+    <div class="login-layout">
+      <div class="login-visual">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">香</span>
+          <span class="brand-name">香木菜馆</span>
+        </div>
+      </div>
 
-      <label class="login-field">
-        <span>用户名</span>
-        <input v-model="username" autocomplete="username" placeholder="你的名字">
-      </label>
+      <form class="login-form" aria-labelledby="login-title" @submit.prevent="submit">
+        <h1 id="login-title">登录点菜</h1>
 
-      <label class="login-field">
-        <span>密码</span>
-        <input v-model="password" type="password" autocomplete="current-password" placeholder="密码">
-      </label>
+        <label class="login-field">
+          <span>用户名</span>
+          <input v-model="username" autocomplete="username" placeholder="输入你的姓名">
+        </label>
 
-      <p v-if="error" class="login-error">{{ error }}</p>
+        <label class="login-field">
+          <span>密码</span>
+          <input v-model="password" type="password" autocomplete="current-password" placeholder="输入密码">
+        </label>
 
-      <button type="submit" class="primary login-btn" :disabled="loading">
-        {{ loading ? '登录中…' : '登录' }}
-      </button>
+        <p v-if="error" class="login-error" role="alert">{{ error }}</p>
 
-      <p class="login-tip">忘记密码找何逸飞重置</p>
-    </form>
-  </div>
+        <button type="submit" class="primary login-btn" :disabled="loading">
+          {{ loading ? '登录中…' : '登录' }}
+        </button>
+
+        <p class="login-tip">忘记密码？联系何逸飞重置</p>
+      </form>
+    </div>
+  </main>
 </template>

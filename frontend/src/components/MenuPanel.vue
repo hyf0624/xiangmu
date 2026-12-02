@@ -37,27 +37,34 @@ const isPicked = (name) => props.picked.indexOf(name) >= 0
 </script>
 
 <template>
-  <section class="card">
-    <h2>菜单</h2>
+  <section class="menu-panel" aria-labelledby="menu-title">
+    <header class="menu-head">
+      <h2 id="menu-title">菜单</h2>
+      <p>点菜名加入当前订单</p>
+    </header>
 
     <div v-for="g in [{ type: 'meat', label: '荤菜', list: meat }, { type: 'veg', label: '素菜', list: veg }]"
          :key="g.type" class="dgroup">
-      <div class="lbl" :class="g.type">{{ g.label }}</div>
+      <header class="menu-group-head" :class="g.type">
+        <h3>{{ g.label }}</h3>
+        <span>{{ g.list.length }} 道</span>
+      </header>
       <div class="chips">
         <span v-if="!g.list.length" class="nonelbl">
-          还没加菜，可以粘贴一串菜名，也可以打字回车
+          {{ canEdit ? '输入或粘贴菜名添加' : '暂无菜品' }}
         </span>
         <span v-for="d in g.list" :key="d.id"
-              class="chip" :class="[g.type, { picked: isPicked(d.name) }]" :data-name="d.name"
-              :title="isPicked(d.name) ? '再点一下取消这道' : '点一下加到正在填的那一份'"
-              @click="$emit('pick', d.name, g.type)">
-          <span v-if="isPicked(d.name)" class="tick" aria-hidden="true">✓</span>
-          <span class="txt">{{ d.name }}</span>
+              class="chip" :class="[g.type, { picked: isPicked(d.name) }]">
+          <button type="button" class="pick" :aria-pressed="isPicked(d.name)"
+                  @click="$emit('pick', d.name, g.type)">
+            <span v-if="isPicked(d.name)" class="tick" aria-hidden="true">✓</span>
+            {{ d.name }}
+          </button>
           <button v-if="canEdit" class="x" :aria-label="'删除 ' + d.name"
-                  @click.stop="$emit('remove', g.type, d.id, d.name)">×</button>
+                  @click="$emit('remove', g.type, d.id, d.name)">×</button>
         </span>
         <input v-if="canEdit" v-model="input[g.type]" class="addin"
-               :placeholder="placeholder(g.type)"
+               :placeholder="placeholder(g.type)" :aria-label="'添加' + g.label"
                @keydown.enter.prevent="submit(g.type)"
                @paste="onPaste($event, g.type)">
       </div>
