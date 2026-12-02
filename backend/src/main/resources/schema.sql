@@ -2,11 +2,12 @@
 
 create table if not exists dc_menu (
   id integer primary key autoincrement,
+  biz_day varchar(10) not null default '',   -- 哪一天的菜单
   type varchar(8) not null,
   name varchar(60) not null,
   sort_no int not null default 0
 );
-create unique index if not exists uk_dc_menu on dc_menu (type, name);
+create unique index if not exists uk_dc_menu on dc_menu (biz_day, type, name);
 
 create table if not exists dc_person (
   id varchar(40) primary key,

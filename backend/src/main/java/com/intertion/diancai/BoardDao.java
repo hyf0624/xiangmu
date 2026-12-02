@@ -19,23 +19,43 @@ public class BoardDao {
 
     /* ---------- 菜单 ---------- */
 
-    public List<Map<String, Object>> menu(String type) {
-        return jdbc.queryForList(
-                "select id, name from dc_menu where type = ? order by sort_no, id", type);
+    /** 某天的菜单，按 type 分。当天还没有就沿用最近一天的 */
+    public List<Map<String, Object>> menu(String type, String day) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select id, name from dc_menu where biz_day = ? and type = ? order by sort_no, id",
+                day, type);
+        if (!rows.isEmpty()) {
+            return rows;
+        }
+        // 这一天还没建菜单：把最近有菜单的那天整份复制过来，省得每天重录
+        String recent = jdbc.queryForObject(
+                "select max(biz_day) from dc_menu where biz_day <> ''", String.class);
+        if (recent != null && !recent.equals(day)) {
+            jdbc.update("insert into dc_menu (biz_day, type, name, sort_no) "
+                            + "select ?, type, name, sort_no from dc_menu where biz_day = ?",
+                    day, recent);
+            rows = jdbc.queryForList(
+                    "select id, name from dc_menu where biz_day = ? and type = ? order by sort_no, id",
+                    day, type);
+        }
+        return rows;
     }
 
-    public Long addMenu(String type, String name) {
+    public Long addMenu(String type, String name, String day) {
         List<Long> ids = jdbc.queryForList(
-                "select id from dc_menu where type = ? and name = ?", Long.class, type, name);
+                "select id from dc_menu where biz_day = ? and type = ? and name = ?",
+                Long.class, day, type, name);
         if (!ids.isEmpty()) {
             return ids.get(0);
         }
         Integer max = jdbc.queryForObject(
-                "select coalesce(max(sort_no), 0) from dc_menu where type = ?", Integer.class, type);
-        jdbc.update("insert into dc_menu (type, name, sort_no) values (?, ?, ?)",
-                type, name, (max == null ? 0 : max) + 1);
+                "select coalesce(max(sort_no), 0) from dc_menu where biz_day = ? and type = ?",
+                Integer.class, day, type);
+        jdbc.update("insert into dc_menu (biz_day, type, name, sort_no) values (?, ?, ?, ?)",
+                day, type, name, (max == null ? 0 : max) + 1);
         ids = jdbc.queryForList(
-                "select id from dc_menu where type = ? and name = ?", Long.class, type, name);
+                "select id from dc_menu where biz_day = ? and type = ? and name = ?",
+                Long.class, day, type, name);
         return ids.isEmpty() ? null : ids.get(0);
     }
 

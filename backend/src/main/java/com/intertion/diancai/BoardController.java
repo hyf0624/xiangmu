@@ -33,14 +33,17 @@ public class BoardController {
     public Map<String, Object> board(@RequestParam("day") String day, HttpServletRequest req) {
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         out.put("day", day);
-        out.put("meat", dao.menu("meat"));
-        out.put("veg", dao.menu("veg"));
+        String theDay = checkDay(day);
+        out.put("day", theDay);
+        out.put("meat", dao.menu("meat", theDay));
+        out.put("veg", dao.menu("veg", theDay));
         out.put("people", dao.people(day, currentUserId(req)));
         return out;
     }
 
     @PostMapping("/menu")
     public Map<String, Object> addMenu(@RequestBody Map<String, String> body) {
+        String day = checkDay(body.get("day"));
         String type = body.get("type");
         if (!"meat".equals(type) && !"veg".equals(type)) {
             throw new IllegalArgumentException("菜品类型只能是 meat 或 veg");
@@ -50,7 +53,7 @@ public class BoardController {
             throw new IllegalArgumentException("菜名不能为空");
         }
         Map<String, Object> out = new LinkedHashMap<String, Object>();
-        out.put("id", dao.addMenu(type, name));
+        out.put("id", dao.addMenu(type, name, day));
         out.put("name", name);
         return out;
     }

@@ -79,6 +79,32 @@ public class DbMigrator implements ApplicationRunner {
             log.debug("索引跳过：{}", e.getMessage());
         }
 
+        // 菜单也从"全局一份"改成"每天一份"
+        try {
+            jdbc.execute("alter table dc_menu add column biz_day varchar(10) not null default ''");
+            log.info("dc_menu 补上 biz_day 字段");
+        } catch (Exception e) {
+            log.debug("biz_day 已存在：{}", e.getMessage());
+        }
+        try {
+            // 菜单从"全局唯一"改成"每天唯一"，否则同名的菜没法出现在两天的菜单里
+            jdbc.execute("drop index if exists uk_dc_menu");
+            jdbc.execute("create unique index if not exists uk_dc_menu on dc_menu (biz_day, type, name)");
+            log.info("菜单唯一索引已改成按日期");
+        } catch (Exception e) {
+            log.warn("菜单索引重建失败：{}", e.getMessage());
+        }
+        try {
+            // 老数据没有日期，归到今天，别让老板明天打开发现菜单空了
+            int n = jdbc.update("update dc_menu set biz_day = ? where biz_day = '' or biz_day is null",
+                    java.time.LocalDate.now().toString());
+            if (n > 0) {
+                log.info("{} 道老菜单已归到今天", n);
+            }
+        } catch (Exception e) {
+            log.debug("归日期跳过：{}", e.getMessage());
+        }
+
         seedUsers();
     }
 

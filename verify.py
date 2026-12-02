@@ -200,7 +200,7 @@ def main():
         check(st == 200 and (seat or {}).get("id"), "占座接口可用")
         st, board = call("GET", "/api/board?day=" + DAY, token=tok)
 
-        st, r1 = call("POST", "/api/menu", {"type": "meat", "name": "__自检菜__"}, token=tok)
+        st, r1 = call("POST", "/api/menu", {"type": "meat", "name": "__自检菜__", "day": DAY}, token=tok)
         mid = (r1 or {}).get("id")
         check(bool(mid), "加菜")
 
@@ -235,6 +235,23 @@ def main():
         check(mine and mine[0]["confirmed"] is True, "确认状态是布尔 true")
 
         check(call("GET", "/api/recognize/status", token=tok)[0] == 200, "识别开关接口可用")
+
+        # 菜单按日期独立：另一天自动沿用，改动不串天
+        other = "2020-01-01"
+        st, b_today = call("GET", "/api/board?day=" + DAY, token=tok)
+        st, b_other = call("GET", "/api/board?day=" + other, token=tok)
+        check(st == 200 and len(b_other.get("meat") or []) > 0,
+              "没建过菜单的日期会自动有菜单（那天 %d 荤）" % len(b_other.get("meat") or []))
+        st, extra = call("POST", "/api/menu",
+                         {"type": "meat", "name": "__另一天的菜__", "day": other}, token=tok)
+        st, b_other2 = call("GET", "/api/board?day=" + other, token=tok)
+        st, b_back = call("GET", "/api/board?day=" + DAY, token=tok)
+        names_other = [m["name"] for m in b_other2["meat"]]
+        names_back = [m["name"] for m in b_back["meat"]]
+        check("__另一天的菜__" in names_other, "在别的日期加的菜只出现在那一天")
+        check("__另一天的菜__" not in names_back, "切回来原日期菜单没被污染")
+        if extra.get("id"):
+            call("DELETE", "/api/menu/%s" % extra["id"], token=tok)
 
         # 权限
         st, r3 = call("POST", "/api/users", {"username": "__自检临时__"}, token=tok)

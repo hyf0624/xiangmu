@@ -111,7 +111,7 @@ async function addDishes(type, names) {
   let added = 0
   for (const name of names) {
     try {
-      const r = await apiPost('/api/menu', { type, name })
+      const r = await apiPost('/api/menu', { type, name, day: day.value })
       if (!board[type].some((d) => String(d.id) === String(r.id))) {
         board[type].push({ id: r.id, name: r.name })
         added++
