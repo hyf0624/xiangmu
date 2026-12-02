@@ -153,6 +153,10 @@ public class BoardController {
         if (day == null || !day.matches("\\d{4}-\\d{2}-\\d{2}")) {
             throw new IllegalArgumentException("日期格式应为 yyyy-MM-dd");
         }
+        // 只能看今天和以前，未来的日子不让碰
+        if (day.compareTo(java.time.LocalDate.now().toString()) > 0) {
+            throw new IllegalArgumentException("还没到的日子选不了");
+        }
         return day;
     }
 

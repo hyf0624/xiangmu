@@ -288,6 +288,11 @@ async function onRecognized(payload) {
 
 async function changeDay(v) {
   if (!v) return
+  const today = todayStr()
+  if (v > today) {
+    toast('还没到的日子选不了，最多选到今天', true)
+    return
+  }
   day.value = v
   await load()
   ensureSeat()
@@ -390,7 +395,7 @@ onUnmounted(() => {
 
 <template>
   <main v-if="me" class="wrap">
-    <TopBar :day="day" :can-recognize="canRecognize" :user="me"
+    <TopBar :day="day" :max-day="todayStr()" :can-recognize="canRecognize" :user="me"
             @change-day="changeDay" @copy="doCopy" @print="printOrders"
             @recognize="showUpload = true" @logout="logout"
             @users="showUsers = true" @password="showPassword = true" />

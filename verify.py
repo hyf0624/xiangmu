@@ -21,7 +21,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BACKEND = os.path.join(ROOT, "backend")
@@ -34,7 +34,8 @@ JAVAC = r"D:\JDK1.8\bin\javac.exe"
 M2 = r"C:\Users\HYF\.m2\repository"
 DM = r"D:\maven\repository"
 PORT = int(os.environ.get("VERIFY_PORT", "8898"))
-PWD = "123" + "456"          # 默认密码，别写成整串，免得被密钥扫描器当密钥
+ADMIN = os.environ.get("VERIFY_USER") or "何逸飞"
+PWD = os.environ.get("VERIFY_PWD") or ("123" + "456")   # 改过密码就 set VERIFY_PWD=新密码
 DAY = datetime.now().strftime("%Y-%m-%d")
 
 JARS = [
@@ -179,11 +180,15 @@ def main():
 
         check(call("GET", "/api/board?day=" + DAY)[0] == 401, "未登录访问被挡（401）")
 
-        st, login = call("POST", "/api/auth/login", {"username": "何逸飞", "password": PWD})
+        st, login = call("POST", "/api/auth/login", {"username": ADMIN, "password": PWD})
         tok = (login or {}).get("token")
-        check(st == 200 and tok, "管理员登录")
-        if not tok:
+        if st != 200 or not tok:
+            print("!! %s 登录失败（HTTP %s：%s）" % (ADMIN, st, login))
+            print("   如果你改过密码，先设环境变量再跑：")
+            print("     set VERIFY_PWD=你的密码     （Git Bash: VERIFY_PWD=你的密码 python verify.py）")
+            print("   或者临时改回默认密码再跑。")
             return 1
+        check(True, "管理员登录")
 
         st, meinfo = call("GET", "/api/auth/me", token=tok)
         me_id = (meinfo or {}).get("id")
@@ -236,6 +241,11 @@ def main():
 
         check(call("GET", "/api/recognize/status", token=tok)[0] == 200, "识别开关接口可用")
 
+        # 未来日期应该被拒
+        future = (datetime.now() + timedelta(days=3)).strftime("%Y-%m-%d")
+        st_f, _ = call("GET", "/api/board?day=" + future, token=tok)
+        check(st_f == 400, "未来日期被拒（%d）" % st_f)
+
         # 菜单按日期独立：另一天自动沿用，改动不串天
         other = "2020-01-01"
         st, b_today = call("GET", "/api/board?day=" + DAY, token=tok)
@@ -256,7 +266,8 @@ def main():
         # 权限
         st, r3 = call("POST", "/api/users", {"username": "__自检临时__"}, token=tok)
         uid = (r3 or {}).get("id")
-        st, r4 = call("POST", "/api/auth/login", {"username": "__自检临时__", "password": PWD})
+        new_pwd = (r3 or {}).get("password") or PWD     # 后端会回显默认密码
+        st, r4 = call("POST", "/api/auth/login", {"username": "__自检临时__", "password": new_pwd})
         utok = (r4 or {}).get("token")
         check(bool(utok), "新用户默认密码可登录")
         check(call("GET", "/api/users", token=utok)[0] == 403, "普通用户看不了用户列表")
