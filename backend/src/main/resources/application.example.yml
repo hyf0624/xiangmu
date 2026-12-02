@@ -8,7 +8,7 @@ spring:
   datasource:
     # SQLite 单文件库，写绝对路径：不管从 IDEA 还是命令行启动、工作目录在哪，
     # 都只认这一个文件，不会莫名其妙在 backend/data 下再建一个
-    url: jdbc:sqlite:E:/project/香木菜馆/data/diancai.db?busy_timeout=5000
+    url: jdbc:sqlite:${DIANCAI_DB:./data/diancai.db}?busy_timeout=5000
     driver-class-name: org.sqlite.JDBC
     hikari:
       maximum-pool-size: 4
