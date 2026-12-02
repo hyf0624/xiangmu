@@ -246,12 +246,13 @@ def main():
         st_f, _ = call("GET", "/api/board?day=" + future, token=tok)
         check(st_f == 400, "未来日期被拒（%d）" % st_f)
 
-        # 菜单按日期独立：另一天自动沿用，改动不串天
+        # 菜单按日期独立：没录过的日期就是空的，不从别的天借
         other = "2020-01-01"
         st, b_today = call("GET", "/api/board?day=" + DAY, token=tok)
         st, b_other = call("GET", "/api/board?day=" + other, token=tok)
-        check(st == 200 and len(b_other.get("meat") or []) > 0,
-              "没建过菜单的日期会自动有菜单（那天 %d 荤）" % len(b_other.get("meat") or []))
+        check(st == 200 and len(b_other.get("meat") or []) == 0 and len(b_other.get("veg") or []) == 0,
+              "没录过菜单的日期是空的（那天 %d 荤 %d 素）"
+              % (len(b_other.get("meat") or []), len(b_other.get("veg") or [])))
         st, extra = call("POST", "/api/menu",
                          {"type": "meat", "name": "__另一天的菜__", "day": other}, token=tok)
         st, b_other2 = call("GET", "/api/board?day=" + other, token=tok)

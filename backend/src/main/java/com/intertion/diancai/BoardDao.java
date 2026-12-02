@@ -19,26 +19,11 @@ public class BoardDao {
 
     /* ---------- 菜单 ---------- */
 
-    /** 某天的菜单，按 type 分。当天还没有就沿用最近一天的 */
+    /** 某天的菜单，按 type 分。这天没录过就是空的，不从别的日期借 */
     public List<Map<String, Object>> menu(String type, String day) {
-        List<Map<String, Object>> rows = jdbc.queryForList(
+        return jdbc.queryForList(
                 "select id, name from dc_menu where biz_day = ? and type = ? order by sort_no, id",
                 day, type);
-        if (!rows.isEmpty()) {
-            return rows;
-        }
-        // 这一天还没建菜单：把最近有菜单的那天整份复制过来，省得每天重录
-        String recent = jdbc.queryForObject(
-                "select max(biz_day) from dc_menu where biz_day <> ''", String.class);
-        if (recent != null && !recent.equals(day)) {
-            jdbc.update("insert into dc_menu (biz_day, type, name, sort_no) "
-                            + "select ?, type, name, sort_no from dc_menu where biz_day = ?",
-                    day, recent);
-            rows = jdbc.queryForList(
-                    "select id, name from dc_menu where biz_day = ? and type = ? order by sort_no, id",
-                    day, type);
-        }
-        return rows;
     }
 
     public Long addMenu(String type, String name, String day) {
