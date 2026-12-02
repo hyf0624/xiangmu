@@ -2,7 +2,11 @@
 import { reactive } from 'vue'
 import { splitPicked } from '../utils'
 
-const props = defineProps({ people: { type: Array, default: () => [] } })
+const props = defineProps({
+  people: { type: Array, default: () => [] },
+  activeId: { type: String, default: '' },   // 现在往哪一行加菜
+  maxDishes: { type: Number, default: 4 }
+})
 const emit = defineEmits(['field', 'confirm', 'remove', 'focus-row', 'remove-dish'])
 
 const draft = reactive({})   // 每行那个"加一道"输入框的内容
@@ -54,7 +58,8 @@ function onRemove(p, name) {
               <input v-if="p.mine && !p.confirmed"
                      v-model="draft[p.id]"
                      class="tag-input"
-                     placeholder="+ 加一道"
+                     :class="{ active: activeId === p.id }"
+                     :placeholder="dishes(p).length >= maxDishes ? '最多 ' + maxDishes + ' 道' : '+ 加一道'"
                      @focus="$emit('focus-row', p.id)"
                      @keydown.enter.prevent="addOne(p)">
             </div>

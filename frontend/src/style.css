@@ -586,3 +586,13 @@ td.order-cell { padding: 8px 14px; }
 }
 .tag-input::placeholder { color: #b9b0a2; }
 .tag-input:focus { border-style: solid; border-color: var(--line); background: #fff; }
+/* 当前正在往哪一行加菜：输入框保持绿色边框 */
+.tag-input.active {
+  border-style: solid;
+  border-color: #7dae86;
+  background: #f6faf5;
+  box-shadow: 0 0 0 2px rgba(74, 115, 80, .09);
+}
+
+/* 菜单上已点过的菜：淡底提示，不再显示对勾 */
+.chip.picked { font-weight: 600; box-shadow: inset 0 0 0 1.5px currentColor; }

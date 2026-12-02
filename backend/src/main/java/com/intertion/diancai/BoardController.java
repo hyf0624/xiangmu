@@ -108,6 +108,10 @@ public class BoardController {
             throw new IllegalStateException("只能改自己那一行");
         }
         String content = cut(str(body.get("content")), 600);
+        // 一份最多 4 道菜，前端挡了这里再挡一次
+        if (countDishes(content) > 4) {
+            throw new IllegalArgumentException("一份最多点 4 道菜");
+        }
         boolean confirmed = Boolean.TRUE.equals(body.get("confirmed"));
         dao.saveOrder(day, personId, content, confirmed, toPrice(body.get("price")));
         return ok();
@@ -142,6 +146,20 @@ public class BoardController {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> currentUser(HttpServletRequest req) {
         return (Map<String, Object>) req.getAttribute("currentUser");
+    }
+
+    /** 数一份里点了几道菜（顿号/逗号/分号/斜杠分隔） */
+    private static int countDishes(String content) {
+        if (content == null || content.trim().isEmpty()) {
+            return 0;
+        }
+        int n = 0;
+        for (String s : content.split("[、,，;；/]")) {
+            if (!s.trim().isEmpty()) {
+                n++;
+            }
+        }
+        return n;
     }
 
     private static String currentUserId(HttpServletRequest req) {

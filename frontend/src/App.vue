@@ -27,6 +27,7 @@ const showUpload = ref(false)
 const showUsers = ref(false)
 const showPassword = ref(false)
 
+const MAX_DISHES = 4                 // 一份最多点几道菜
 const pending = {}
 const timers = {}
 let pollTimer = null
@@ -182,6 +183,10 @@ function pickDish(name) {
     toast('这一份已经点过「' + name + '」了，在右边点它后面的 × 可以去掉', true)
     return
   }
+  if (parts.length >= MAX_DISHES) {
+    toast('这一份最多 ' + MAX_DISHES + ' 道菜，要去掉一道再加', true)
+    return
+  }
 
   const rank = menuRank()
   const me = rank(name)
@@ -211,9 +216,15 @@ function addDishToRow(id, text) {
   const p = board.people.find((x) => x.id === id)
   if (!p || !p.mine || p.confirmed) return
   const parts = splitPicked(p.content)
+  if (parts.length >= MAX_DISHES) {
+    toast('这一份最多 ' + MAX_DISHES + ' 道菜', true)
+    return
+  }
   const rank = menuRank()
+  let skipped = 0
   splitPicked(text).forEach((name) => {
     if (parts.indexOf(name) >= 0) return
+    if (parts.length >= MAX_DISHES) { skipped++; return }
     const me = rank(name)
     let pos = parts.length
     for (let i = 0; i < parts.length; i++) {
@@ -221,6 +232,7 @@ function addDishToRow(id, text) {
     }
     parts.splice(pos, 0, name)
   })
+  if (skipped > 0) toast('最多 ' + MAX_DISHES + ' 道，有 ' + skipped + ' 道没加进去', true)
   p.content = parts.join('、')
   queue(p, 'o')
 }
@@ -450,6 +462,8 @@ onUnmounted(() => {
         </div>
 
         <PeopleTable v-if="board.people.length" :people="board.people"
+                 :active-id="activeTarget ? activeTarget.id : ''"
+                 :max-dishes="MAX_DISHES"
                      @field="onField" @confirm="toggleConfirm" @remove="removePerson"
                      @remove-dish="removeDishFromRow" @add-dish="addDishToRow"
                      @blur-content="sortMine" @focus-row="lastRowId = $event" />

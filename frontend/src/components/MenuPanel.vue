@@ -57,7 +57,6 @@ const isPicked = (name) => props.picked.indexOf(name) >= 0
               class="chip" :class="[g.type, { picked: isPicked(d.name) }]">
           <button type="button" class="pick" :aria-pressed="isPicked(d.name)"
                   @click="$emit('pick', d.name, g.type)">
-            <span v-if="isPicked(d.name)" class="tick" aria-hidden="true">✓</span>
             {{ d.name }}
           </button>
           <button v-if="canEdit" class="x" :aria-label="'删除 ' + d.name"
