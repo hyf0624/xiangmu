@@ -60,8 +60,9 @@ public class BoardDao {
                         + "from dc_person p left join dc_order o "
                         + "  on o.person_id = p.id and o.biz_day = ? "
                         + "where p.biz_day = ? "
-                        + "order by case when p.user_id = ? then 0 else 1 end, p.sort_no, p.id",
-                day, day, currentUserId);
+                        // 固定按加入顺序排，所有人看到的编号一致——谁第几号看的都是同一行
+                        + "order by p.sort_no, p.id",
+                day, day);
 
         for (Map<String, Object> row : rows) {
             Object c = row.get("confirmed");
