@@ -169,7 +169,7 @@ function pickDish(name) {
     if (mineCount === 0) {
       toast('列表里没有你的那一行，找管理员加账号', true)
     } else {
-      toast('你的 ' + mineCount + ' 份都确认了。点铅笔改，或者再点「添加人员」加一份', true)
+      toast('你的 ' + mineCount + ' 份都确认了。点铅笔改，或者再点「我要点餐」加一份', true)
     }
     return
   }
@@ -272,7 +272,7 @@ async function ensureSeat() {
   }
 }
 
-/** 右上角「添加人员」：再给自己加一行（点两份用） */
+/** 右上角「我要点餐」：给自己加一行（点两份就用两次） */
 async function addPerson() {
   try {
     const r = await apiPost('/api/person?day=' + encodeURIComponent(day.value) + '&once=0')
@@ -447,7 +447,7 @@ onUnmounted(() => {
         <header class="people-head">
           <h2 id="orders-title">点单明细</h2>
           <button class="primary add-person" @click="addPerson">
-            <span aria-hidden="true">＋</span> 添加人员
+            <span aria-hidden="true">＋</span> 我要点餐
           </button>
         </header>
 
@@ -462,7 +462,7 @@ onUnmounted(() => {
                      @field="onField" @confirm="toggleConfirm" @remove="removePerson"
                      @remove-dish="removeDishFromRow" @add-dish="addDishToRow"
                      @blur-content="sortMine" @focus-row="lastRowId = $event" />
-        <div v-else class="empty">还没有点单，点击「添加人员」开始。</div>
+        <div v-else class="empty">还没有人点餐，点右上角「我要点餐」开始。</div>
       </section>
     </div>
   </main>
