@@ -94,17 +94,28 @@ public class BoardController {
     }
 
     /** 截止今天的点餐（管理员） */
+    /**
+     * 截止 / 取消截止（管理员）。
+     * closed=true 截止，closed=false 取消。
+     */
     @PostMapping("/day/close")
-    public Map<String, Object> closeDay(@RequestParam("day") String day, HttpServletRequest req) {
+    public Map<String, Object> closeDay(@RequestParam("day") String day,
+                                        @RequestParam(value = "closed", required = false, defaultValue = "true") String closed,
+                                        HttpServletRequest req) {
         String theDay = checkDay(day);
         Map<String, Object> me = currentUser(req);
         if (!"admin".equals(String.valueOf(me.get("role")))) {
             throw new IllegalStateException("只有管理员能截止点餐");
         }
-        dao.closeDay(theDay, cut(str(me.get("username")), 40));
+        boolean wantClosed = !"false".equalsIgnoreCase(closed);
+        if (wantClosed) {
+            dao.closeDay(theDay, cut(str(me.get("username")), 40));
+        } else {
+            dao.openDay(theDay);
+        }
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         out.put("day", theDay);
-        out.put("closed", true);
+        out.put("closed", wantClosed);
         return out;
     }
 

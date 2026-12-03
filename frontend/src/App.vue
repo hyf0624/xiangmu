@@ -283,7 +283,23 @@ async function ensureSeat() {
   }
 }
 
-/** 截止今天（管理员）：截止后谁都不能再改 */
+/** 管理员点一下截止，再点一下取消 */
+async function toggleDay() {
+  const wantClosed = !board.closed
+  const ask = wantClosed
+    ? '确定截止今天的点餐？截止后所有人都不能再改。'
+    : '确定取消截止？大家又能继续点了。'
+  if (!window.confirm(ask)) return
+  try {
+    await apiPost('/api/day/close?day=' + encodeURIComponent(day.value) + '&closed=' + wantClosed)
+    board.closed = wantClosed
+    toast(wantClosed ? '今天的点餐已截止' : '已取消截止，可以继续点')
+  } catch (e) {
+    if (!e.unauthorized) toast((wantClosed ? '截止' : '取消截止') + '失败：' + e.message, true)
+  }
+}
+
+/** 点单明细右上角「我要点餐」：给自己加一行（点两份就用两次） */
 async function addPerson() {
   try {
     const r = await apiPost('/api/person?day=' + encodeURIComponent(day.value) + '&once=0')
@@ -465,8 +481,8 @@ onUnmounted(() => {
               <span aria-hidden="true">＋</span> 我要点餐
             </button>
             <button v-if="me && me.role === 'admin'" class="close-day"
-                    :disabled="board.closed" @click="closeDay">
-              {{ board.closed ? '已截止' : '截止点餐' }}
+                    :class="{ reopened: board.closed }" @click="toggleDay">
+              {{ board.closed ? '取消截止' : '截止点餐' }}
             </button>
           </div>
         </header>

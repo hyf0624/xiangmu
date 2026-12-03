@@ -91,6 +91,10 @@ public class BoardDao {
         return !v.isEmpty() && v.get(0) != null && v.get(0) != 0;
     }
 
+    public void openDay(String day) {
+        jdbc.update("delete from dc_day where biz_day = ?", day);
+    }
+
     public void closeDay(String day, String byWho) {
         jdbc.update("insert into dc_day (biz_day, closed, closed_at, closed_by) values (?, 1, ?, ?) "
                         + "on conflict(biz_day) do update set closed = 1, closed_at = excluded.closed_at, "

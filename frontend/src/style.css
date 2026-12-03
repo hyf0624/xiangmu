@@ -665,3 +665,10 @@ td.order-cell { padding: 8px 14px; }
   gap: 8px;
   margin-left: auto;
 }
+/* 截止之后按钮变成「取消截止」，样子区分开 */
+.close-day.reopened {
+  background: #fbeee9;
+  color: #a8503b;
+  border-color: #e2c4bb;
+}
+.close-day.reopened:hover { background: #f6e2da; }
