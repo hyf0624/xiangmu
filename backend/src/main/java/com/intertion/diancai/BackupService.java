@@ -64,6 +64,7 @@ public class BackupService {
             File target = new File(dir, "diancai-" + today + ".db");
             if (target.exists()) {
                 log.debug("今天已经备过了：{}", target.getName());
+                cleanOld(dir);          // 清理不受"今天备过没"影响，每次启动都扫一遍
                 return;
             }
 
