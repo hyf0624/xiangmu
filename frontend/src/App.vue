@@ -439,6 +439,8 @@ onUnmounted(() => {
 <template>
   <main v-if="me" class="wrap">
     <TopBar :day="day" :max-day="todayStr()" :can-recognize="canRecognize" :user="me"
+            :closed="board.closed"
+            @add-person="addPerson" @close-day="closeDay"
             @change-day="changeDay" @copy="doCopy" @print="printOrders"
             @recognize="showUpload = true" @logout="logout"
             @users="showUsers = true" @password="showPassword = true"
@@ -459,13 +461,7 @@ onUnmounted(() => {
       <section class="order-panel" aria-labelledby="orders-title">
         <header class="people-head">
           <h2 id="orders-title">点单明细</h2>
-          <button class="primary add-person" @click="addPerson" :disabled="board.closed">
-            <span aria-hidden="true">＋</span> 我要点餐
-          </button>
-          <button v-if="me && me.role === 'admin'" class="add-person close-day"
-                  :disabled="board.closed" @click="closeDay">
-            {{ board.closed ? '已截止' : '截止点餐' }}
-          </button>
+          <span v-if="board.closed" class="closed-tag">已截止</span>
         </header>
 
         <div v-if="board.people.length" class="order-progress">
