@@ -672,3 +672,13 @@ td.order-cell { padding: 8px 14px; }
   border-color: #e2c4bb;
 }
 .close-day.reopened:hover { background: #f6e2da; }
+/* 「每天 10:15 截止」的提醒 */
+.deadline-tip {
+  font-size: 12.5px;
+  color: #a08b6a;
+  background: #fbf7ee;
+  border: 1px dashed #e2d6bf;
+  border-radius: 999px;
+  padding: 3px 11px;
+  white-space: nowrap;
+}
