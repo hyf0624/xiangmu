@@ -5,7 +5,7 @@ const props = defineProps({
   canRecognize: { type: Boolean, default: false },
   user: { type: Object, default: null }
 })
-const emit = defineEmits(['change-day', 'copy', 'print', 'recognize', 'logout', 'users', 'password'])
+const emit = defineEmits(['change-day', 'copy', 'print', 'recognize', 'logout', 'users', 'password', 'history'])
 
 function onChange(e) {
   const v = e.target.value
@@ -30,6 +30,7 @@ function onChange(e) {
         </button>
         <button @click="$emit('copy')">复制清单</button>
         <button @click="$emit('print')">打印</button>
+        <button @click="$emit('history')">历史</button>
       </template>
 
       <span v-if="user" class="who">

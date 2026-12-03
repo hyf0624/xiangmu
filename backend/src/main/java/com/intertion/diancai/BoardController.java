@@ -38,6 +38,7 @@ public class BoardController {
         out.put("meat", dao.menu("meat", theDay));
         out.put("veg", dao.menu("veg", theDay));
         out.put("people", dao.people(day, currentUserId(req)));
+        out.put("closed", dao.isClosed(theDay));
         return out;
     }
 
@@ -92,6 +93,34 @@ public class BoardController {
         return ok();
     }
 
+    /** 截止今天的点餐（管理员） */
+    @PostMapping("/day/close")
+    public Map<String, Object> closeDay(@RequestParam("day") String day, HttpServletRequest req) {
+        String theDay = checkDay(day);
+        Map<String, Object> me = currentUser(req);
+        if (!"admin".equals(String.valueOf(me.get("role")))) {
+            throw new IllegalStateException("只有管理员能截止点餐");
+        }
+        dao.closeDay(theDay, cut(str(me.get("username")), 40));
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("day", theDay);
+        out.put("closed", true);
+        return out;
+    }
+
+    /** 历史点单：按姓名查，days 是往前查多少天 */
+    @GetMapping("/history")
+    public Map<String, Object> history(@RequestParam(value = "name", required = false, defaultValue = "") String name,
+                                       @RequestParam(value = "days", required = false, defaultValue = "60") int days) {
+        int d = days <= 0 ? 60 : Math.min(days, 3650);
+        String from = java.time.LocalDate.now().minusDays(d).toString();
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("from", from);
+        out.put("rows", dao.history(name, from));
+        out.put("names", dao.historyNames());
+        return out;
+    }
+
     @PutMapping("/order")
     public Map<String, Object> saveOrder(@RequestBody Map<String, Object> body, HttpServletRequest req) {
         String day = checkDay(str(body.get("day")));
@@ -106,6 +135,9 @@ public class BoardController {
         }
         if (!currentUserId(req).equals(String.valueOf(seat.get("user_id")))) {
             throw new IllegalStateException("只能改自己那一行");
+        }
+        if (dao.isClosed(day)) {
+            throw new IllegalStateException("今天已经截止点餐了，改不了");
         }
         String content = cut(str(body.get("content")), 600);
         // 一份最多 4 道菜，前端挡了这里再挡一次

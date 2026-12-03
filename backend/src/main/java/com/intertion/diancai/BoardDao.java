@@ -83,6 +83,46 @@ public class BoardDao {
         return rows;
     }
 
+    /* ---------- 当天是否截止 ---------- */
+
+    public boolean isClosed(String day) {
+        List<Integer> v = jdbc.queryForList(
+                "select closed from dc_day where biz_day = ?", Integer.class, day);
+        return !v.isEmpty() && v.get(0) != null && v.get(0) != 0;
+    }
+
+    public void closeDay(String day, String byWho) {
+        jdbc.update("insert into dc_day (biz_day, closed, closed_at, closed_by) values (?, 1, ?, ?) "
+                        + "on conflict(biz_day) do update set closed = 1, closed_at = excluded.closed_at, "
+                        + "closed_by = excluded.closed_by",
+                day, java.time.LocalDateTime.now().withNano(0).toString(), byWho);
+    }
+
+    /* ---------- 历史查询 ---------- */
+
+    /**
+     * 按姓名查过去的点单。name 传空就是所有人的。
+     */
+    public List<Map<String, Object>> history(String name, String fromDay) {
+        String like = (name == null || name.trim().isEmpty()) ? "" : "%" + name.trim() + "%";
+        return jdbc.queryForList(
+                "select o.biz_day, p.name, o.content, o.price "
+                        + "from dc_order o join dc_person p on p.id = o.person_id "
+                        + "where o.biz_day >= ? and trim(coalesce(o.content, '')) <> '' "
+                        + "  and (? = '' or p.name like ?) "
+                        + "order by o.biz_day desc, p.sort_no, p.id",
+                fromDay, like, like);
+    }
+
+    /** 某个日期里到底有哪些名字（给筛选下拉用） */
+    public List<String> historyNames() {
+        return jdbc.queryForList(
+                "select distinct p.name from dc_person p "
+                        + "join dc_order o on o.person_id = p.id "
+                        + "where trim(coalesce(o.content, '')) <> '' order by p.name",
+                String.class);
+    }
+
     /** 菜单顺序：荤菜在前、素菜在后，组内按 sort_no。不在菜单里的排最后 */
     private Map<String, Integer> menuOrder() {
         Map<String, Integer> order = new java.util.HashMap<String, Integer>();

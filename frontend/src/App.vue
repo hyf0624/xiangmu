@@ -8,6 +8,7 @@ import PeopleTable from './components/PeopleTable.vue'
 import Toast from './components/Toast.vue'
 import Login from './components/Login.vue'
 import UploadDialog from './components/UploadDialog.vue'
+import HistoryDialog from './components/HistoryDialog.vue'
 import UserPanel from './components/UserPanel.vue'
 import ChangePassword from './components/ChangePassword.vue'
 
@@ -15,7 +16,7 @@ const me = ref(null)
 const checking = ref(true)
 
 const day = ref(todayStr())
-const board = reactive({ meat: [], veg: [], people: [] })
+const board = reactive({ meat: [], veg: [], people: [], closed: false })
 const boardDate = computed(() => new Intl.DateTimeFormat('zh-CN', {
   month: 'long', day: 'numeric', weekday: 'long'
 }).format(new Date(day.value + 'T00:00:00')))
@@ -25,6 +26,7 @@ const toastRef = ref(null)
 const canRecognize = ref(false)
 const showUpload = ref(false)
 const showUsers = ref(false)
+const showHistory = ref(false)
 const showPassword = ref(false)
 
 const MAX_DISHES = 4                 // 一份最多点几道菜
@@ -64,6 +66,7 @@ async function load() {
     board.meat = b.meat || []
     board.veg = b.veg || []
     board.people = b.people || []
+    board.closed = !!b.closed
   } catch (e) {
     if (!e.unauthorized) toast('连不上服务：' + e.message, true)
   }
@@ -152,6 +155,10 @@ function sortMine(id) {
 
 /** 点菜名，加到自己"还开着"的那一行 */
 function pickDish(name) {
+  if (board.closed) {
+    toast('今天的点餐已经截止了', true)
+    return
+  }
   // 优先加到最后点过的那一行（如果是自己的、还没确认）
   let target = null
   if (lastRowId.value) {
@@ -199,6 +206,7 @@ function pickDish(name) {
 
 /** 右边某个标签上的 × ：从这一行去掉这道菜 */
 function removeDishFromRow(id, name) {
+  if (board.closed) { toast('今天的点餐已经截止了', true); return }
   const p = board.people.find((x) => x.id === id)
   if (!p || !p.mine || p.confirmed) return
   const parts = splitPicked(p.content).filter((n) => n !== name)
@@ -208,6 +216,7 @@ function removeDishFromRow(id, name) {
 
 /** 右边那个「+ 加一道」输入框：可以打一个菜名，也可以粘贴一串 */
 function addDishToRow(id, text) {
+  if (board.closed) { toast('今天的点餐已经截止了', true); return }
   const p = board.people.find((x) => x.id === id)
   if (!p || !p.mine || p.confirmed) return
   const parts = splitPicked(p.content)
@@ -233,6 +242,7 @@ function addDishToRow(id, text) {
 }
 
 function onField(id, field, value) {
+  if (board.closed) { toast('今天的点餐已经截止了', true); return }
   const p = board.people.find((x) => x.id === id)
   if (!p || !p.mine) return
   if (field === 'price') {
@@ -245,6 +255,7 @@ function onField(id, field, value) {
 }
 
 function toggleConfirm(id) {
+  if (board.closed) { toast('今天的点餐已经截止了', true); return }
   const p = board.people.find((x) => x.id === id)
   if (!p || !p.mine) return
   p.confirmed = !p.confirmed
@@ -272,7 +283,7 @@ async function ensureSeat() {
   }
 }
 
-/** 右上角「我要点餐」：给自己加一行（点两份就用两次） */
+/** 截止今天（管理员）：截止后谁都不能再改 */
 async function addPerson() {
   try {
     const r = await apiPost('/api/person?day=' + encodeURIComponent(day.value) + '&once=0')
@@ -383,6 +394,7 @@ function startPoll() {
       board.meat = b.meat || []
       board.veg = b.veg || []
       board.people = b.people || []
+    board.closed = !!b.closed
     } catch (e) { /* 抖动就下次再说 */ }
   }, 5000)
 }
@@ -429,7 +441,8 @@ onUnmounted(() => {
     <TopBar :day="day" :max-day="todayStr()" :can-recognize="canRecognize" :user="me"
             @change-day="changeDay" @copy="doCopy" @print="printOrders"
             @recognize="showUpload = true" @logout="logout"
-            @users="showUsers = true" @password="showPassword = true" />
+            @users="showUsers = true" @password="showPassword = true"
+            @history="showHistory = true" />
 
     <header class="board-banner">
       <div class="banner-copy">
@@ -446,8 +459,12 @@ onUnmounted(() => {
       <section class="order-panel" aria-labelledby="orders-title">
         <header class="people-head">
           <h2 id="orders-title">点单明细</h2>
-          <button class="primary add-person" @click="addPerson">
+          <button class="primary add-person" @click="addPerson" :disabled="board.closed">
             <span aria-hidden="true">＋</span> 我要点餐
+          </button>
+          <button v-if="me && me.role === 'admin'" class="add-person close-day"
+                  :disabled="board.closed" @click="closeDay">
+            {{ board.closed ? '已截止' : '截止点餐' }}
           </button>
         </header>
 
@@ -462,12 +479,15 @@ onUnmounted(() => {
                      @field="onField" @confirm="toggleConfirm" @remove="removePerson"
                      @remove-dish="removeDishFromRow" @add-dish="addDishToRow"
                      @blur-content="sortMine" @focus-row="lastRowId = $event" />
-        <div v-else class="empty">还没有人点餐，点右上角「我要点餐」开始。</div>
+        <div v-else class="empty">
+          {{ board.closed ? '今天已经截止点餐了。' : '还没有人点餐，点右上角「我要点餐」开始。' }}
+        </div>
       </section>
     </div>
   </main>
 
   <UploadDialog v-if="me && showUpload" @close="showUpload = false" @add="onRecognized" />
+  <HistoryDialog v-if="me && showHistory" @close="showHistory = false" @toast="toast" />
   <UserPanel v-if="me && showUsers" @close="showUsers = false" @toast="toast" />
   <ChangePassword v-if="me && showPassword" @close="showPassword = false" @toast="toast" @done="logout" />
 

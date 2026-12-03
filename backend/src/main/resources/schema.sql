@@ -73,3 +73,11 @@ create table if not exists dc_token (
   created_at varchar(19) not null default (datetime('now','localtime'))
 );
 create index if not exists idx_dc_token_user on dc_token(user_id);
+
+-- 每天点餐是否已截止
+create table if not exists dc_day (
+  biz_day varchar(10) primary key,
+  closed int not null default 0,
+  closed_at varchar(19) not null default '',
+  closed_by varchar(40) not null default ''
+);
