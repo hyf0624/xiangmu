@@ -22,7 +22,10 @@ export function setToken(t) {
 export async function api(method, path, body) {
   const opt = { method, headers: {} }
   if (token) opt.headers['Authorization'] = 'Bearer ' + token
-  if (body !== undefined) {
+  if (body instanceof FormData) {
+    // 上传：Content-Type 交给浏览器自己写（要带 boundary），我们只管带 token
+    opt.body = body
+  } else if (body !== undefined) {
     opt.headers['Content-Type'] = 'application/json'
     opt.body = JSON.stringify(body)
   }

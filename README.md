@@ -75,6 +75,20 @@ npm run build
 
 打包时 `frontend/index.html` 会被塞进 jar 的 `static/` 下，所以前台改完要重新打包才生效。
 
+## 自动备份
+
+每次启动、以及每天上午 8:30，服务会把数据库整份备份到 `data\backup\`：
+
+```
+data\backup\diancai-2026-12-03.db
+data\backup\diancai-2026-12-02.db
+...
+```
+
+保留最近 **7 天**，更早的自动删掉。备份用的是 SQLite 的 `VACUUM INTO`，写出来的是一份完整一致的快照（直接复制 `.db` 文件不行——开着 WAL 的时候新数据还在 `-wal` 里）。
+
+**恢复办法**：停掉服务，把某个 `diancai-YYYY-MM-DD.db` 复制出来改名成 `diancai.db`，覆盖 `data\diancai.db`，再启动。
+
 ## 数据在哪
 
 SQLite 单文件库：`data/diancai.db`。

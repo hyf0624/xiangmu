@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, reactive } from 'vue'
+import { api } from '../api'
 
 const emit = defineEmits(['close', 'add'])
 
@@ -56,14 +57,11 @@ async function run() {
   try {
     const fd = new FormData()
     fd.append('file', file.value)
-    const res = await fetch('/api/recognize', { method: 'POST', body: fd })
-    const text = await res.text()
-    let data = null
-    try { data = text ? JSON.parse(text) : null } catch (e) { data = null }
-    if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status))
+    // 走统一封装，token 和 401 处理都在里头
+    const data = await api('POST', '/api/recognize', fd)
 
-    result.value = { meat: data.meat || [], veg: data.veg || [] }
-    usage.value = data.usage || null
+    result.value = { meat: (data && data.meat) || [], veg: (data && data.veg) || [] }
+    usage.value = (data && data.usage) || null
     picked.meat = result.value.meat.slice()
     picked.veg = result.value.veg.slice()
     if (!result.value.meat.length && !result.value.veg.length) {

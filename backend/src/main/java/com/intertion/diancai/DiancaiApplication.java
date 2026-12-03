@@ -2,10 +2,12 @@ package com.intertion.diancai;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.io.File;
 
 @SpringBootApplication
+@EnableScheduling
 public class DiancaiApplication {
 
     /** 和应用配置里那个默认值保持一致 */
