@@ -658,3 +658,10 @@ td.order-cell { padding: 8px 14px; }
 @media (max-width: 900px) {
   .top .toolbar { flex-wrap: wrap; row-gap: 8px; }
 }
+/* 点单明细右上角的按钮组 */
+.people-head .head-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
