@@ -43,7 +43,8 @@ public class BoardController {
     }
 
     @PostMapping("/menu")
-    public Map<String, Object> addMenu(@RequestBody Map<String, String> body) {
+    public Map<String, Object> addMenu(@RequestBody Map<String, String> body, HttpServletRequest req) {
+        requireAdmin(req, "只有管理员能改菜单");
         String day = checkDay(body.get("day"));
         String type = body.get("type");
         if (!"meat".equals(type) && !"veg".equals(type)) {
@@ -60,7 +61,8 @@ public class BoardController {
     }
 
     @DeleteMapping("/menu/{id}")
-    public Map<String, Object> deleteMenu(@PathVariable("id") long id) {
+    public Map<String, Object> deleteMenu(@PathVariable("id") long id, HttpServletRequest req) {
+        requireAdmin(req, "只有管理员能改菜单");
         dao.deleteMenu(id);
         return ok();
     }
@@ -103,10 +105,8 @@ public class BoardController {
                                         @RequestParam(value = "closed", required = false, defaultValue = "true") String closed,
                                         HttpServletRequest req) {
         String theDay = checkDay(day);
+        requireAdmin(req, "只有管理员能截止点餐");
         Map<String, Object> me = currentUser(req);
-        if (!"admin".equals(String.valueOf(me.get("role")))) {
-            throw new IllegalStateException("只有管理员能截止点餐");
-        }
         boolean wantClosed = !"false".equalsIgnoreCase(closed);
         if (wantClosed) {
             dao.closeDay(theDay, cut(str(me.get("username")), 40));
@@ -189,6 +189,14 @@ public class BoardController {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> currentUser(HttpServletRequest req) {
         return (Map<String, Object>) req.getAttribute("currentUser");
+    }
+
+    /** 不是管理员就抛错（拦成 403） */
+    private static void requireAdmin(HttpServletRequest req, String msg) {
+        Map<String, Object> me = currentUser(req);
+        if (me == null || !"admin".equals(String.valueOf(me.get("role")))) {
+            throw new IllegalStateException(msg);
+        }
     }
 
     /** 数一份里点了几道菜（顿号/逗号/分号/斜杠分隔） */
