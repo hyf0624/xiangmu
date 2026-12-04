@@ -9,6 +9,7 @@ import Toast from './components/Toast.vue'
 import Login from './components/Login.vue'
 import UploadDialog from './components/UploadDialog.vue'
 import HistoryDialog from './components/HistoryDialog.vue'
+import PriceDialog from './components/PriceDialog.vue'
 import UserPanel from './components/UserPanel.vue'
 import ChangePassword from './components/ChangePassword.vue'
 
@@ -27,6 +28,7 @@ const canRecognize = ref(false)
 const showUpload = ref(false)
 const showUsers = ref(false)
 const showHistory = ref(false)
+const showPrice = ref(false)
 const showPassword = ref(false)
 
 const MAX_DISHES = 4                 // 一份最多点几道菜
@@ -480,6 +482,10 @@ onUnmounted(() => {
             <button class="primary" :disabled="board.closed" @click="addPerson">
               <span aria-hidden="true">＋</span> 我要点餐
             </button>
+            <button v-if="me && me.role === 'admin'" class="price-btn"
+                    :disabled="!board.people.length" @click="showPrice = true">
+              识别价格
+            </button>
             <button v-if="me && me.role === 'admin'" class="close-day"
                     :class="{ reopened: board.closed }" @click="toggleDay">
               {{ board.closed ? '取消截止' : '截止点餐' }}
@@ -507,6 +513,8 @@ onUnmounted(() => {
 
   <UploadDialog v-if="me && showUpload" @close="showUpload = false" @add="onRecognized" />
   <HistoryDialog v-if="me && showHistory" @close="showHistory = false" @toast="toast" />
+  <PriceDialog v-if="me && showPrice" :day="day" :people="board.people"
+               @close="showPrice = false" @toast="toast" @applied="load" />
   <UserPanel v-if="me && showUsers" @close="showUsers = false" @toast="toast" />
   <ChangePassword v-if="me && showPassword" @close="showPassword = false" @toast="toast" @done="logout" />
 

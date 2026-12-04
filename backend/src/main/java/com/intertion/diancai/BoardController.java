@@ -13,7 +13,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -97,7 +99,57 @@ public class BoardController {
 
     /** 截止今天的点餐（管理员） */
     /**
-     * 截止 / 取消截止（管理员）。
+     /** 上传老板发的价格照片，识别出一串金额（按图片顺序） */
+     @PostMapping("/recognize/prices")
+     public Map<String, Object> recognizePrices(@RequestParam("file") MultipartFile file,
+                                                HttpServletRequest req) throws Exception {
+         requireAdmin(req, "只有管理员能识别价格");
+         if (file == null || file.isEmpty()) {
+             throw new IllegalArgumentException("没收到图片");
+         }
+         if (file.getSize() > 8L * 1024 * 1024) {
+             throw new IllegalArgumentException("图片超过 8MB");
+         }
+         Map<String, Object> out = vision.recognizePrices(file.getBytes(), file.getContentType());
+         out.put("enabled", Boolean.valueOf(true));
+         return out;
+     }
+
+     /** 把识别出来的价格按行顺序填上去（截止了也能填，老板报价通常晚于截止） */
+     @PostMapping("/price/apply")
+     public Map<String, Object> applyPrices(@RequestParam("day") String day,
+                                            @RequestBody Map<String, Object> body,
+                                            HttpServletRequest req) {
+         requireAdmin(req, "只有管理员能改价格");
+         String theDay = checkDay(day);
+
+         List<Double> prices = new ArrayList<Double>();
+         Object raw = body.get("prices");
+         if (raw instanceof List) {
+             for (Object o : (List<?>) raw) {
+                 if (o instanceof Number) {
+                     prices.add(Double.valueOf(((Number) o).doubleValue()));
+                 } else if (o != null) {
+                     try {
+                         prices.add(Double.valueOf(Double.parseDouble(String.valueOf(o).trim())));
+                     } catch (NumberFormatException ignored) {
+                         prices.add(Double.valueOf(0d));
+                     }
+                 }
+             }
+         }
+         if (prices.isEmpty()) {
+             throw new IllegalArgumentException("没有可填的价格");
+         }
+
+         int applied = dao.applyPrices(theDay, prices);
+         Map<String, Object> out = new LinkedHashMap<String, Object>();
+         out.put("applied", Integer.valueOf(applied));
+         out.put("received", Integer.valueOf(prices.size()));
+         return out;
+     }
+
+     /** 截止 / 取消截止（管理员）。
      * closed=true 截止，closed=false 取消。
      */
     @PostMapping("/day/close")

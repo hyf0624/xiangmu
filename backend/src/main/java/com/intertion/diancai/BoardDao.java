@@ -102,6 +102,30 @@ public class BoardDao {
                 day, java.time.LocalDateTime.now().withNano(0).toString(), byWho);
     }
 
+    /**
+     * 按列表顺序回填价格：第 1 个价格给第 1 行，第 2 个给第 2 行……
+     * 多出来的价格忽略，不够的行保持原样。
+     */
+    public int applyPrices(String day, List<Double> prices) {
+        List<Map<String, Object>> seats = jdbc.queryForList(
+                "select id from dc_person where biz_day = ? order by sort_no, id", day);
+        int n = Math.min(seats.size(), prices.size());
+        for (int i = 0; i < n; i++) {
+            Object pid = seats.get(i).get("id");
+            Double p = prices.get(i);
+            double v = (p == null || p < 0) ? 0d : p;
+            int updated = jdbc.update(
+                    "update dc_order set price = ? where biz_day = ? and person_id = ?",
+                    v, day, pid);
+            if (updated == 0) {
+                // 这行还没点单，先补一条空记录，把价格放上
+                jdbc.update("insert into dc_order (biz_day, person_id, content, price, confirmed) "
+                        + "values (?, ?, '', ?, 0)", day, pid, v);
+            }
+        }
+        return n;
+    }
+
     /* ---------- 历史查询 ---------- */
 
     /**
