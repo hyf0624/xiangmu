@@ -476,7 +476,6 @@ onUnmounted(() => {
         <header class="people-head">
           <h2 id="orders-title">点单明细</h2>
           <div class="head-acts">
-            <span class="deadline-tip">每天 10:15 截止</span>
             <span v-if="board.closed" class="closed-tag">已截止</span>
             <button class="primary" :disabled="board.closed" @click="addPerson">
               <span aria-hidden="true">＋</span> 我要点餐
