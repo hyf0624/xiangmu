@@ -724,3 +724,61 @@ td.order-cell { padding: 8px 14px; }
   text-align: right;
 }
 .price-table input:focus { outline: none; border-color: #7dae86; box-shadow: 0 0 0 2px rgba(74,115,80,.08); }
+/* 统计弹窗 */
+.stats-modal { width: min(680px, 100%); }
+.stats-body { padding: 16px 18px 22px; }
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.stat-card {
+  background: #fbfaf7;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sc-label { font-size: 12px; color: var(--muted); }
+.sc-value { font-size: 21px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sc-value i { font-size: 12px; font-weight: 400; font-style: normal; color: var(--muted); margin-left: 2px; }
+
+.stat-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b6357;
+  margin: 18px 0 6px;
+}
+.stat-title:first-of-type { margin-top: 4px; }
+
+.stats-table { width: 100%; border-collapse: collapse; }
+.stats-table th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: left;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.stats-table td { padding: 7px 4px; font-size: 13.5px; }
+.stats-table tbody tr + tr td { border-top: 1px dashed #f0ebe1; }
+.stats-table tfoot td {
+  border-top: 1.5px solid var(--line);
+  font-weight: 600;
+  padding-top: 9px;
+}
+.stats-table .st-name { width: 96px; }
+.stats-table .st-days { width: 60px; color: var(--muted); }
+.stats-table .st-total { width: 80px; text-align: right; font-variant-numeric: tabular-nums; }
+.stats-table .st-bar { width: 45%; padding-left: 10px; }
+
+.stats-table .bar {
+  display: block;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #a8c8ab, #7dae86);
+}

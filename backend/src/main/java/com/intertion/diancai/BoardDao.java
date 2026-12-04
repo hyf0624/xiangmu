@@ -142,6 +142,28 @@ public class BoardDao {
                 fromDay, like, like);
     }
 
+    /* ---------- 统计 ---------- */
+
+    /** 按人汇总：每个人点了多少天、总共多少钱 */
+    public List<Map<String, Object>> statsByPerson(String fromDay) {
+        return jdbc.queryForList(
+                "select p.name as name, count(distinct o.biz_day) as days, "
+                        + "       sum(coalesce(o.price, 0)) as total, count(*) as orders "
+                        + "from dc_order o join dc_person p on p.id = o.person_id "
+                        + "where o.biz_day >= ? and trim(coalesce(o.content, '')) <> '' "
+                        + "group by p.name order by total desc, p.name", fromDay);
+    }
+
+    /** 按天汇总：每天几个人、总共多少钱 */
+    public List<Map<String, Object>> statsByDay(String fromDay) {
+        return jdbc.queryForList(
+                "select o.biz_day as day, count(*) as orders, "
+                        + "       sum(coalesce(o.price, 0)) as total "
+                        + "from dc_order o join dc_person p on p.id = o.person_id "
+                        + "where o.biz_day >= ? and trim(coalesce(o.content, '')) <> '' "
+                        + "group by o.biz_day order by o.biz_day desc", fromDay);
+    }
+
     /** 某个日期里到底有哪些名字（给筛选下拉用） */
     public List<String> historyNames() {
         return jdbc.queryForList(

@@ -8,7 +8,7 @@ import PeopleTable from './components/PeopleTable.vue'
 import Toast from './components/Toast.vue'
 import Login from './components/Login.vue'
 import UploadDialog from './components/UploadDialog.vue'
-import HistoryDialog from './components/HistoryDialog.vue'
+import StatDialog from './components/StatDialog.vue'
 import PriceDialog from './components/PriceDialog.vue'
 import UserPanel from './components/UserPanel.vue'
 import ChangePassword from './components/ChangePassword.vue'
@@ -27,7 +27,7 @@ const toastRef = ref(null)
 const canRecognize = ref(false)
 const showUpload = ref(false)
 const showUsers = ref(false)
-const showHistory = ref(false)
+const showStats = ref(false)
 const showPrice = ref(false)
 const showPassword = ref(false)
 
@@ -460,7 +460,7 @@ onUnmounted(() => {
             @change-day="changeDay" @copy="doCopy" @print="printOrders"
             @recognize="showUpload = true" @logout="logout"
             @users="showUsers = true" @password="showPassword = true"
-            @history="showHistory = true" />
+            @stats="showStats = true" />
 
     <header class="board-banner">
       <div class="banner-copy">
@@ -512,7 +512,7 @@ onUnmounted(() => {
   </main>
 
   <UploadDialog v-if="me && showUpload" @close="showUpload = false" @add="onRecognized" />
-  <HistoryDialog v-if="me && showHistory" @close="showHistory = false" @toast="toast" />
+  <StatDialog v-if="me && showStats" @close="showStats = false" @toast="toast" />
   <PriceDialog v-if="me && showPrice" :day="day" :people="board.people"
                @close="showPrice = false" @toast="toast" @applied="load" />
   <UserPanel v-if="me && showUsers" @close="showUsers = false" @toast="toast" />

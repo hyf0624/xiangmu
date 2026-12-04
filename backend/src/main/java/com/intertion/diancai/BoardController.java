@@ -171,6 +171,33 @@ public class BoardController {
         return out;
     }
 
+    /** 统计：每人总共吃了多少、每天总共多少 */
+    @GetMapping("/stats")
+    public Map<String, Object> stats(@RequestParam(value = "days", required = false, defaultValue = "30") int days) {
+        int d = days <= 0 ? 30 : Math.min(days, 3650);
+        String from = java.time.LocalDate.now().minusDays(d).toString();
+
+        List<Map<String, Object>> people = dao.statsByPerson(from);
+        List<Map<String, Object>> byDay = dao.statsByDay(from);
+
+        double grand = 0;
+        for (Map<String, Object> row : people) {
+            Object t = row.get("total");
+            grand += (t instanceof Number) ? ((Number) t).doubleValue() : 0d;
+        }
+
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("from", from);
+        out.put("people", people);
+        out.put("days", byDay);
+        Map<String, Object> g = new LinkedHashMap<String, Object>();
+        g.put("total", Double.valueOf(Math.round(grand * 100d) / 100d));
+        g.put("people", Integer.valueOf(people.size()));
+        g.put("days", Integer.valueOf(byDay.size()));
+        out.put("grand", g);
+        return out;
+    }
+
     /** 历史点单：按姓名查，days 是往前查多少天 */
     @GetMapping("/history")
     public Map<String, Object> history(@RequestParam(value = "name", required = false, defaultValue = "") String name,
