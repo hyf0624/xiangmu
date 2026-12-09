@@ -151,6 +151,7 @@ public class BoardDao {
                         + "       sum(coalesce(o.price, 0)) as total, count(*) as orders "
                         + "from dc_order o join dc_person p on p.id = o.person_id "
                         + "where o.biz_day >= ? and trim(coalesce(o.content, '')) <> '' "
+                        + "  and coalesce(o.price, 0) > 0 "   // 没填价格的天不算
                         + "group by p.name order by total desc, p.name", fromDay);
     }
 
@@ -161,6 +162,7 @@ public class BoardDao {
                         + "       sum(coalesce(o.price, 0)) as total "
                         + "from dc_order o join dc_person p on p.id = o.person_id "
                         + "where o.biz_day >= ? and trim(coalesce(o.content, '')) <> '' "
+                        + "  and coalesce(o.price, 0) > 0 "
                         + "group by o.biz_day order by o.biz_day desc", fromDay);
     }
 
